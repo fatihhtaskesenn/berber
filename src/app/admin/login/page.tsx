@@ -9,6 +9,7 @@ import { Lock, ArrowLeft } from "lucide-react";
 import { z } from "zod";
 import { loginSchema } from "@/lib/validations/schemas";
 import { loginAdminAction } from "@/app/actions/admin";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,8 @@ export default function AdminLoginPage() {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
 
+  const prefill = !isSupabaseConfigured();
+
   const {
     register,
     handleSubmit,
@@ -26,8 +29,8 @@ export default function AdminLoginPage() {
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: process.env.NODE_ENV === "development" ? "admin@ardaresmi.com" : "",
-      password: process.env.NODE_ENV === "development" ? "123456" : "",
+      email: prefill ? "admin@ardaresmi.com" : "",
+      password: prefill ? "123456" : "",
     },
   });
 

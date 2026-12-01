@@ -37,7 +37,7 @@ export async function loginAdminAction(payload: {
     };
   }
 
-  if (process.env.NODE_ENV === "development" && !isSupabaseConfigured()) {
+  if (!isSupabaseConfigured()) {
     if (
       parsed.data.email === "admin@ardaresmi.com" &&
       parsed.data.password === "123456"
@@ -114,17 +114,14 @@ export async function updateAppointmentStatusAction(params: {
   await assertAdminOrThrow();
   const supabase = await createClient();
   if (!supabase) {
-    if (process.env.NODE_ENV === "development") {
-      const ok = updateDevAppointmentStatus(params);
-      if (!ok) {
-        return { success: false, message: "Randevu bulunamadı." };
-      }
-      revalidatePath("/admin");
-      revalidatePath("/admin/randevular");
-      revalidatePath("/randevu");
-      return { success: true, message: "Randevu durumu güncellendi." };
+    const ok = updateDevAppointmentStatus(params);
+    if (!ok) {
+      return { success: false, message: "Randevu bulunamadı." };
     }
-    return { success: false, message: "Veritabanı bağlantısı yok." };
+    revalidatePath("/admin");
+    revalidatePath("/admin/randevular");
+    revalidatePath("/randevu");
+    return { success: true, message: "Randevu durumu güncellendi." };
   }
 
   const updatePayload: { status: AppointmentStatus; admin_note?: string } = {
@@ -171,25 +168,22 @@ export async function createAdminAppointmentAction(payload: {
 
   const supabase = await createClient();
   if (!supabase) {
-    if (process.env.NODE_ENV === "development") {
-      const { data, error } = createDevAppointment({
-        service_id: parsed.data.service_id,
-        customer_name: parsed.data.customer_name,
-        customer_phone: parsed.data.customer_phone,
-        appointment_date: parsed.data.appointment_date,
-        start_time: parsed.data.start_time,
-        customer_note: parsed.data.customer_note ?? "",
-        status: "confirmed",
-      });
-      if (error || !data) {
-        return { success: false, message: error ?? "Randevu eklenemedi." };
-      }
-      revalidatePath("/admin");
-      revalidatePath("/admin/randevular");
-      revalidatePath("/randevu");
-      return { success: true, message: "Randevu onaylı olarak eklendi." };
+    const { data, error } = createDevAppointment({
+      service_id: parsed.data.service_id,
+      customer_name: parsed.data.customer_name,
+      customer_phone: parsed.data.customer_phone,
+      appointment_date: parsed.data.appointment_date,
+      start_time: parsed.data.start_time,
+      customer_note: parsed.data.customer_note ?? "",
+      status: "confirmed",
+    });
+    if (error || !data) {
+      return { success: false, message: error ?? "Randevu eklenemedi." };
     }
-    return { success: false, message: "Veritabanı bağlantısı yok." };
+    revalidatePath("/admin");
+    revalidatePath("/admin/randevular");
+    revalidatePath("/randevu");
+    return { success: true, message: "Randevu onaylı olarak eklendi." };
   }
 
   const { data: svc } = await supabase

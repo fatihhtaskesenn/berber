@@ -188,14 +188,6 @@ export async function createAppointmentAction(
 
   const supabase = await createClient();
   if (!supabase) {
-    if (process.env.NODE_ENV !== "development") {
-      return {
-        success: false,
-        message:
-          "Supabase veritabanı bağlantısı henüz yapılandırılmamış. .env.local ayarlarını tamamladıktan sonra randevu oluşturabilirsiniz.",
-      };
-    }
-
     const { settings } = await getBusinessSettings();
     const { data: devCreated, error: devError } = createDevAppointment({
       service_id: parsed.data.service_id,

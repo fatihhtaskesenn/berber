@@ -12,7 +12,7 @@ export interface AdminSession {
 }
 
 export async function getAdminSession(): Promise<AdminSession | null> {
-  if (process.env.NODE_ENV === "development" && !isSupabaseConfigured()) {
+  if (!isSupabaseConfigured()) {
     const cookieStore = await cookies();
     if (cookieStore.get(DEV_ADMIN_COOKIE)?.value === "1") {
       return {

@@ -1,10 +1,13 @@
 import fs from "fs";
+import os from "os";
 import path from "path";
 import { FALLBACK_SERVICES } from "@/lib/data/defaults";
 import { minutesToTime, timeToMinutes } from "@/lib/utils/format";
 import type { Appointment, AppointmentStatus, BookedSlot } from "@/types/database";
 
-const STORE_DIR = path.join(process.cwd(), ".dev-data");
+const STORE_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), "berber-dev-data")
+  : path.join(process.cwd(), ".dev-data");
 const STORE_FILE = path.join(STORE_DIR, "appointments.json");
 
 function ensureStore(): Appointment[] {
