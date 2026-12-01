@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #faf8f5;
+  --bg-surface: #ffffff;
+  --bg-muted: #f2ede6;
+  --bg-stone: #e6dfd5;
+
+  --text-primary: #181614;
+  --text-secondary: #534d46;
+  --text-muted: #7c746b;
+
+  --border-subtle: #e5ded4;
+  --border-strong: #cfc5b8;
+
+  --brand-primary: #1f1c18;
+  --brand-primary-hover: #342f29;
+  --brand-accent: #9a6b3b;
+  --brand-accent-soft: #f5ece1;
+
+  --status-success: #1f6f4a;
+  --status-success-bg: #eaf6ef;
+  --status-warning: #9a5b13;
+  --status-warning-bg: #fdf3e4;
+  --status-danger: #a62b2b;
+  --status-danger-bg: #fbeaea;
+  --status-info: #265985;
+  --status-info-bg: #ebf3fa;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 1rem;
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-muted: var(--bg-muted);
+  --color-stone-warm: var(--bg-stone);
+  --color-ink: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --color-brand: var(--brand-primary);
+  --color-brand-hover: var(--brand-primary-hover);
+  --color-accent: var(--brand-accent);
+  --color-accent-soft: var(--brand-accent-soft);
+
+  --font-sans: var(--font-sans-body), system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-serif-display), Georgia, serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-serif);
+  letter-spacing: -0.01em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+@keyframes filmstrip-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-filmstrip {
+  animation: filmstrip-scroll 32s linear infinite;
+}
+
+.animate-filmstrip:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

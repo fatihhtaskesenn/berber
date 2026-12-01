@@ -1,0 +1,157 @@
+import Link from "next/link";
+import { MapPin, Phone, Clock, Camera } from "lucide-react";
+import type { BusinessSettings } from "@/types/database";
+import { DAY_LABELS_TR, DAY_ORDER } from "@/lib/utils/format";
+import { getStoragePublicUrl } from "@/lib/supabase/config";
+
+interface FooterProps {
+  settings: BusinessSettings;
+}
+
+export function PublicFooter({ settings }: FooterProps) {
+  const logoUrl =
+    getStoragePublicUrl(settings.logo_path) ?? "/media/ardaresmipng.png";
+
+  return (
+    <footer className="mt-auto border-t border-border-subtle bg-muted/60">
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+        <div className="grid gap-10 md:grid-cols-4">
+          <div className="space-y-4 md:col-span-1">
+            <Link
+              href="/"
+              aria-label={settings.business_name}
+              className="inline-block"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={logoUrl}
+                alt={settings.business_name}
+                className="h-12 w-auto object-contain"
+              />
+            </Link>
+            <p className="text-sm text-ink-secondary leading-relaxed">
+              {settings.footer_text || settings.description}
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            <h4 className="text-sm font-semibold uppercase tracking-wider text-ink">
+              Sayfalar
+            </h4>
+            <ul className="space-y-2 text-sm text-ink-secondary">
+              <li>
+                <Link href="/" className="hover:text-ink transition-colors">
+                  Ana Sayfa
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/hizmetler"
+                  className="hover:text-ink transition-colors"
+                >
+                  Hizmetler & Fiyatlar
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/modeller"
+                  className="hover:text-ink transition-colors"
+                >
+                  Saç ve Sakal Modelleri
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/galeri"
+                  className="hover:text-ink transition-colors"
+                >
+                  Galeri
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/hakkimizda"
+                  className="hover:text-ink transition-colors"
+                >
+                  Hakkımızda
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/randevu"
+                  className="hover:text-ink transition-colors font-medium text-ink"
+                >
+                  Online Randevu
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div className="space-y-3">
+            <h4 className="text-sm font-semibold uppercase tracking-wider text-ink">
+              İletişim
+            </h4>
+            <ul className="space-y-2.5 text-sm text-ink-secondary">
+              <li className="flex items-start gap-2">
+                <MapPin className="h-4 w-4 shrink-0 mt-0.5 text-accent" />
+                <span>{settings.address}</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <Phone className="h-4 w-4 shrink-0 text-accent" />
+                <a
+                  href={`tel:${settings.phone.replace(/\s+/g, "")}`}
+                  className="hover:text-ink transition-colors"
+                >
+                  {settings.phone}
+                </a>
+              </li>
+              {settings.instagram && (
+                <li className="flex items-center gap-2">
+                  <Camera className="h-4 w-4 shrink-0 text-accent" />
+                  <a
+                    href={settings.instagram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-ink transition-colors"
+                  >
+                    Instagram
+                  </a>
+                </li>
+              )}
+            </ul>
+          </div>
+
+          <div className="space-y-3">
+            <h4 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-ink">
+              <Clock className="h-4 w-4 text-accent" />
+              Çalışma Saatleri
+            </h4>
+            <ul className="space-y-1 text-xs text-ink-secondary">
+              {DAY_ORDER.map((dayKey) => {
+                const day = settings.working_hours[dayKey];
+                return (
+                  <li
+                    key={dayKey}
+                    className="flex items-center justify-between gap-2"
+                  >
+                    <span>{DAY_LABELS_TR[dayKey]}</span>
+                    <span className="font-medium text-ink">
+                      {day?.is_open ? `${day.open} - ${day.close}` : "Kapalı"}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-border-subtle pt-6 text-xs text-ink-muted">
+          <p>© {new Date().getFullYear()} Tüm hakları saklıdır.</p>
+          <Link href="/admin/login" className="hover:text-ink transition-colors">
+            Yönetim Paneli
+          </Link>
+        </div>
+      </div>
+    </footer>
+  );
+}
