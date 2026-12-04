@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import {
   MapPin,
   Phone,
-  MessageCircle,
-  Camera,
-  Music2,
   Clock,
   ExternalLink,
 } from "lucide-react";
+import {
+  InstagramIcon,
+  TikTokIcon,
+  WhatsAppIcon,
+} from "@/components/ui/social-icons";
 import { getBusinessSettings } from "@/lib/data/public";
 import { Card, CardContent } from "@/components/ui/card";
 import { ContactForm } from "@/components/public/contact-form";
@@ -78,7 +80,7 @@ export default async function ContactPage() {
 
                 {settings.whatsapp && (
                   <div className="flex items-start gap-3">
-                    <MessageCircle className="h-5 w-5 text-accent shrink-0 mt-0.5" />
+                    <WhatsAppIcon className="h-5 w-5 shrink-0 mt-0.5" />
                     <div>
                       <p className="font-medium text-ink">WhatsApp</p>
                       <a
@@ -95,7 +97,7 @@ export default async function ContactPage() {
 
                 {settings.instagram && (
                   <div className="flex items-start gap-3">
-                    <Camera className="h-5 w-5 text-accent shrink-0 mt-0.5" />
+                    <InstagramIcon className="h-5 w-5 shrink-0 mt-0.5" />
                     <div>
                       <p className="font-medium text-ink">Instagram</p>
                       <a
@@ -112,7 +114,7 @@ export default async function ContactPage() {
 
                 {settings.tiktok && (
                   <div className="flex items-start gap-3">
-                    <Music2 className="h-5 w-5 text-accent shrink-0 mt-0.5" />
+                    <TikTokIcon className="h-5 w-5 shrink-0 mt-0.5 text-ink" />
                     <div>
                       <p className="font-medium text-ink">TikTok</p>
                       <a

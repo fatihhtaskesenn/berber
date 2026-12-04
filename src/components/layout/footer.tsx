@@ -1,5 +1,10 @@
 import Link from "next/link";
-import { MapPin, Phone, Clock, Camera, MessageCircle, Music2 } from "lucide-react";
+import { MapPin, Phone, Clock } from "lucide-react";
+import {
+  InstagramIcon,
+  TikTokIcon,
+  WhatsAppIcon,
+} from "@/components/ui/social-icons";
 import type { BusinessSettings } from "@/types/database";
 import { DAY_LABELS_TR, DAY_ORDER } from "@/lib/utils/format";
 import { getStoragePublicUrl } from "@/lib/supabase/config";
@@ -91,7 +96,7 @@ export function PublicFooter({ settings }: FooterProps) {
               </li>
               {settings.instagram && (
                 <li className="flex items-center gap-2">
-                  <Camera className="h-4 w-4 shrink-0 text-accent" />
+                  <InstagramIcon className="h-4 w-4 shrink-0" />
                   <a
                     href={settings.instagram}
                     target="_blank"
@@ -104,7 +109,7 @@ export function PublicFooter({ settings }: FooterProps) {
               )}
               {settings.tiktok && (
                 <li className="flex items-center gap-2">
-                  <Music2 className="h-4 w-4 shrink-0 text-accent" />
+                  <TikTokIcon className="h-4 w-4 shrink-0 text-ink" />
                   <a
                     href={settings.tiktok}
                     target="_blank"
@@ -117,7 +122,7 @@ export function PublicFooter({ settings }: FooterProps) {
               )}
               {settings.whatsapp && (
                 <li className="flex items-center gap-2">
-                  <MessageCircle className="h-4 w-4 shrink-0 text-accent" />
+                  <WhatsAppIcon className="h-4 w-4 shrink-0" />
                   <a
                     href={`https://wa.me/${settings.whatsapp.replace(/\D/g, "")}`}
                     target="_blank"
