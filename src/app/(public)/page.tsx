@@ -37,13 +37,10 @@ export default async function HomePage() {
       {/* Hero Text, Reels & CTA Section */}
       <section className="border-b border-border-subtle bg-canvas">
         <div className="mx-auto max-w-6xl px-4 pt-4 pb-16 sm:px-6 md:pt-6 md:pb-20 space-y-10">
-          <div className="mx-auto max-w-4xl text-center space-y-5">
+          <div className="mx-auto max-w-4xl text-center">
             <h1 className="font-display text-4xl font-bold leading-[1.12] text-ink sm:text-5xl lg:text-6xl">
               {settings.hero_title}
             </h1>
-            <p className="mx-auto max-w-2xl text-base text-ink-secondary sm:text-lg leading-relaxed">
-              {settings.hero_subtitle}
-            </p>
           </div>
 
           <InstagramReelsSection
