@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import Link from "next/link";
 import { MapPin, Phone, Clock } from "lucide-react";
 import {
@@ -16,6 +18,9 @@ interface FooterProps {
 export function PublicFooter({ settings }: FooterProps) {
   const logoUrl =
     getStoragePublicUrl(settings.logo_path) ?? "/media/ardaresmipng.png";
+  const hasStoneCouperLogo = fs.existsSync(
+    path.join(process.cwd(), "public", "stonecouper.png")
+  );
 
   return (
     <footer className="mt-auto border-t border-border-subtle bg-muted/60">
@@ -160,11 +165,34 @@ export function PublicFooter({ settings }: FooterProps) {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-border-subtle pt-6 text-xs text-ink-muted">
-          <p>© {new Date().getFullYear()} Tüm hakları saklıdır.</p>
-          <Link href="/admin/login" className="hover:text-ink transition-colors">
-            Yönetim Paneli
-          </Link>
+        <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-border-subtle pt-6 text-xs text-ink-muted">
+          <p>
+            © {new Date().getFullYear()} {settings.business_name}. Tüm hakları
+            saklıdır.
+          </p>
+
+          <a
+            href="https://stonecouper.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group inline-flex items-center gap-2.5 rounded-full border border-border-subtle bg-canvas/70 px-3.5 py-1.5 text-ink-secondary transition-colors hover:border-border-strong hover:text-ink"
+          >
+            {hasStoneCouperLogo && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src="/stonecouper.png"
+                alt="Stone Couper"
+                className="h-4 w-auto object-contain"
+              />
+            )}
+            <span className="font-semibold tracking-wide text-ink">
+              Stone Couper
+            </span>
+            <span className="text-border-strong">•</span>
+            <span className="text-[11px] tracking-wide group-hover:underline">
+              stonecouper.com
+            </span>
+          </a>
         </div>
       </div>
     </footer>
