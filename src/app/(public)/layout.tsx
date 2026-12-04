@@ -19,6 +19,8 @@ export default async function PublicLayout({
         businessName={settings.business_name}
         logoPath={settings.logo_path}
         instagramUrl={settings.instagram}
+        tiktokUrl={settings.tiktok}
+        whatsapp={settings.whatsapp}
       />
       <main className="flex-1">{children}</main>
       <PublicFooter settings={settings} />

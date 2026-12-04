@@ -128,10 +128,10 @@ CREATE TABLE IF NOT EXISTS public.business_settings (
   hero_image_path TEXT,
   logo_path TEXT,
   address TEXT NOT NULL DEFAULT 'İbrahimli Mahallesi 35003 Nolu Cadde, Bostan Sitesi No: 14/6, Gaziantep',
-  phone TEXT NOT NULL DEFAULT '+90 216 555 01 42',
-  whatsapp TEXT NOT NULL DEFAULT '905325550142',
+  phone TEXT NOT NULL DEFAULT '+90 539 723 34 07',
+  whatsapp TEXT NOT NULL DEFAULT '905397233407',
   instagram TEXT NOT NULL DEFAULT 'https://instagram.com/ardaressmi',
-  maps_url TEXT NOT NULL DEFAULT 'https://maps.google.com/?q=Kadikoy+Istanbul',
+  maps_url TEXT NOT NULL DEFAULT 'https://www.google.com/maps/place/Arda+Ressmi/@37.0788938,37.3244224,17z/data=!4m6!3m5!1s0x1531e11ce272cb35:0xfd1d2e9837f7af27!8m2!3d37.0788943!4d37.3246573!16s%2Fg%2F11_0t1y667?hl=tr&entry=ttu&g_ep=EgoyMDI2MTIwMS4wIKXMDSoASAFQAw%3D%3D',
   footer_text TEXT NOT NULL DEFAULT 'Özenli kesim, sakin atmosfer ve dakik randevu deneyimi.',
   working_hours JSONB NOT NULL DEFAULT '{
     "monday": {"is_open": true, "open": "09:00", "close": "20:00"},
@@ -474,8 +474,8 @@ VALUES (
   'berber-media',
   'berber-media',
   true,
-  5242880, -- 5MB
-  ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/avif']
+  52428800, -- 50MB
+  ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'video/mp4', 'video/webm', 'video/quicktime']
 )
 ON CONFLICT (id) DO NOTHING;
 

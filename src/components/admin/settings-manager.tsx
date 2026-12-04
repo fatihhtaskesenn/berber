@@ -35,6 +35,7 @@ export function SettingsManager({
   const [phone, setPhone] = useState(settings.phone);
   const [whatsapp, setWhatsapp] = useState(settings.whatsapp);
   const [instagram, setInstagram] = useState(settings.instagram);
+  const [tiktok, setTiktok] = useState(settings.tiktok ?? "");
   const [mapsUrl, setMapsUrl] = useState(settings.maps_url);
   const [workingHours, setWorkingHours] = useState<WorkingHours>(
     settings.working_hours
@@ -76,6 +77,7 @@ export function SettingsManager({
       phone,
       whatsapp,
       instagram,
+      tiktok,
       maps_url: mapsUrl,
       working_hours: workingHours,
       slot_interval_minutes: Number(slotInterval),
@@ -174,6 +176,15 @@ export function SettingsManager({
                 <Input
                   value={instagram}
                   onChange={(e) => setInstagram(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="block text-sm font-medium text-ink">
+                  TikTok URL
+                </label>
+                <Input
+                  value={tiktok}
+                  onChange={(e) => setTiktok(e.target.value)}
                 />
               </div>
               <div className="space-y-1.5 sm:col-span-2">

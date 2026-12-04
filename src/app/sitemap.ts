@@ -7,9 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const routes = [
     "",
     "/hizmetler",
-    "/modeller",
     "/galeri",
-    "/hakkimizda",
     "/iletisim",
     "/randevu",
   ];

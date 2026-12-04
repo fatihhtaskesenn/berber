@@ -21,11 +21,11 @@ import {
 import { DAY_LABELS_TR, DAY_ORDER } from "@/lib/utils/format";
 
 export default async function HomePage() {
-  const [{ settings }, gallery, reels] = await Promise.all([
+  const [{ settings }, gallery] = await Promise.all([
     getBusinessSettings(),
     getVisibleGalleryImages(),
-    getLatestInstagramReels(4),
   ]);
+  const reels = await getLatestInstagramReels(4, settings.reel_urls);
 
   return (
     <div>
@@ -77,34 +77,6 @@ export default async function HomePage() {
                 <Sparkles className="h-4 w-4 text-accent" />
                 <span>Kişiye Özel Kesim</span>
               </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* About Strip */}
-      <section className="border-b border-border-subtle bg-surface">
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-          <div className="grid gap-8 md:grid-cols-12 md:items-center">
-            <div className="md:col-span-5">
-              <p className="text-xs font-semibold uppercase tracking-widest text-accent">
-                Yaklaşımımız
-              </p>
-              <h2 className="mt-2 font-display text-3xl font-bold text-ink sm:text-4xl">
-                {settings.about_title}
-              </h2>
-            </div>
-            <div className="space-y-4 md:col-span-7">
-              <p className="text-base text-ink-secondary leading-relaxed">
-                {settings.about_content}
-              </p>
-              <Link
-                href="/hakkimizda"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink hover:text-accent transition-colors"
-              >
-                Hikayemizi okuyun
-                <ArrowRight className="h-4 w-4" />
-              </Link>
             </div>
           </div>
         </div>

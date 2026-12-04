@@ -9,7 +9,6 @@ import { Lock, ArrowLeft } from "lucide-react";
 import { z } from "zod";
 import { loginSchema } from "@/lib/validations/schemas";
 import { loginAdminAction } from "@/app/actions/admin";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -20,8 +19,6 @@ export default function AdminLoginPage() {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const prefill = !isSupabaseConfigured();
-
   const {
     register,
     handleSubmit,
@@ -29,8 +26,7 @@ export default function AdminLoginPage() {
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: prefill ? "admin@ardaresmi.com" : "",
-      password: prefill ? "123456" : "",
+      password: "",
     },
   });
 
@@ -56,10 +52,10 @@ export default function AdminLoginPage() {
             className="mx-auto h-14 w-auto object-contain"
           />
           <h1 className="font-display text-3xl font-bold text-ink">
-            Yönetim Paneli
+            Hoşgeldin Arda Ressmi
           </h1>
           <p className="text-sm text-ink-secondary">
-            Devam etmek için yönetici hesabınızla oturum açın.
+            Devam etmek için şifrenizi girin.
           </p>
         </div>
 
@@ -77,35 +73,16 @@ export default function AdminLoginPage() {
 
               <div className="space-y-1.5">
                 <label
-                  htmlFor="admin-email"
-                  className="block text-sm font-medium text-ink"
-                >
-                  E-posta
-                </label>
-                <Input
-                  id="admin-email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="admin@berber.com"
-                  disabled={isSubmitting}
-                  {...register("email")}
-                />
-                {errors.email && (
-                  <p className="text-xs text-[#a62b2b]">{errors.email.message}</p>
-                )}
-              </div>
-
-              <div className="space-y-1.5">
-                <label
                   htmlFor="admin-password"
                   className="block text-sm font-medium text-ink"
                 >
-                  Parola
+                  Şifre
                 </label>
                 <Input
                   id="admin-password"
                   type="password"
                   autoComplete="current-password"
+                  autoFocus
                   placeholder="••••••••"
                   disabled={isSubmitting}
                   {...register("password")}

@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Scissors, Calendar, Sparkles, MapPin } from "lucide-react";
+import { Home, Scissors, Calendar, Image as ImageIcon, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 
 const MOBILE_TABS = [
   { href: "/", label: "Ana Sayfa", icon: Home, exact: true },
-  { href: "/modeller", label: "Modeller", icon: Sparkles },
+  { href: "/galeri", label: "Galeri", icon: ImageIcon },
   { href: "/randevu", label: "Randevu", icon: Calendar, primary: true },
   { href: "/hizmetler", label: "Hizmetler", icon: Scissors },
   { href: "/iletisim", label: "İletişim", icon: MapPin },

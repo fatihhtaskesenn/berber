@@ -1,10 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  LayoutDashboard,
   CalendarDays,
   Scissors,
   Image as ImageIcon,
@@ -12,8 +11,6 @@ import {
   Mail,
   Settings,
   LogOut,
-  Menu,
-  X,
   ExternalLink,
 } from "lucide-react";
 import { logoutAdminAction } from "@/app/actions/admin";
@@ -21,24 +18,22 @@ import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/button";
 
 const ADMIN_NAV = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/admin/randevular", label: "Randevular", icon: CalendarDays },
   { href: "/admin/hizmetler", label: "Hizmetler", icon: Scissors },
   { href: "/admin/galeri", label: "Galeri", icon: ImageIcon },
-  { href: "/admin/site-icerikleri", label: "Site İçerikleri", icon: FileText },
+  { href: "/admin/site-icerikleri", label: "Siteyi Özelleştir", icon: FileText },
   { href: "/admin/mesajlar", label: "Mesajlar", icon: Mail },
   { href: "/admin/ayarlar", label: "Ayarlar", icon: Settings },
 ];
 
 export function AdminSidebar({ userEmail }: { userEmail?: string }) {
   const pathname = usePathname();
-  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const navContent = (
     <div className="flex h-full flex-col justify-between p-4">
       <div className="space-y-6">
         <div className="flex items-center justify-between px-2 pt-1">
-          <Link href="/admin" aria-label="Yönetim Paneli" className="flex items-center">
+          <Link href="/admin/randevular" aria-label="Yönetim Paneli" className="flex items-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/media/ardaresmipng.png"
@@ -46,27 +41,16 @@ export function AdminSidebar({ userEmail }: { userEmail?: string }) {
               className="h-9 w-auto object-contain"
             />
           </Link>
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(false)}
-            aria-label="Menüyü kapat"
-            className="lg:hidden p-1.5 text-ink-secondary hover:text-ink cursor-pointer"
-          >
-            <X className="h-5 w-5" />
-          </button>
         </div>
 
         <nav aria-label="Admin menüsü" className="space-y-1">
           {ADMIN_NAV.map((item) => {
             const Icon = item.icon;
-            const active = item.exact
-              ? pathname === item.href
-              : pathname.startsWith(item.href);
+            const active = pathname.startsWith(item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={() => setDrawerOpen(false)}
                 className={cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
                   active
@@ -110,46 +94,8 @@ export function AdminSidebar({ userEmail }: { userEmail?: string }) {
   );
 
   return (
-    <>
-      {/* Mobile Header */}
-      <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border-subtle bg-surface px-4 lg:hidden">
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          aria-label="Menüyü aç"
-          className="flex h-9 w-9 items-center justify-center rounded-md border border-border-subtle text-ink cursor-pointer"
-        >
-          <Menu className="h-5 w-5" />
-        </button>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/media/ardaresmipng.png"
-          alt="Logo"
-          className="h-8 w-auto object-contain"
-        />
-      </div>
-
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-border-subtle bg-surface min-h-screen sticky top-0 h-screen">
-        {navContent}
-      </aside>
-
-      {/* Mobile Drawer */}
-      {drawerOpen && (
-        <div
-          className="fixed inset-0 z-40 flex lg:hidden"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div
-            className="fixed inset-0 bg-black/40"
-            onClick={() => setDrawerOpen(false)}
-          />
-          <aside className="relative z-50 w-64 max-w-[80vw] bg-surface h-full shadow-xl">
-            {navContent}
-          </aside>
-        </div>
-      )}
-    </>
+    <aside className="hidden lg:block w-64 shrink-0 border-r border-border-subtle bg-surface min-h-screen sticky top-0 h-screen">
+      {navContent}
+    </aside>
   );
 }

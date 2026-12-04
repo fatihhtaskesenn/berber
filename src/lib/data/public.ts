@@ -4,6 +4,7 @@ import {
   FALLBACK_GALLERY,
   FALLBACK_SERVICES,
 } from "./defaults";
+import { getDevGalleryImages } from "./dev-store";
 import type {
   BusinessSettings,
   GalleryImage,
@@ -60,7 +61,9 @@ export async function getActiveServices(): Promise<Service[]> {
 
 export async function getVisibleGalleryImages(): Promise<GalleryImage[]> {
   const supabase = await createClient();
-  if (!supabase) return FALLBACK_GALLERY;
+  if (!supabase) {
+    return getDevGalleryImages().filter((img) => img.is_visible);
+  }
 
   const { data, error } = await supabase
     .from("gallery_images")

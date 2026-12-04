@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MapPin, Phone, Clock, Camera } from "lucide-react";
+import { MapPin, Phone, Clock, Camera, MessageCircle, Music2 } from "lucide-react";
 import type { BusinessSettings } from "@/types/database";
 import { DAY_LABELS_TR, DAY_ORDER } from "@/lib/utils/format";
 import { getStoragePublicUrl } from "@/lib/supabase/config";
@@ -54,26 +54,10 @@ export function PublicFooter({ settings }: FooterProps) {
               </li>
               <li>
                 <Link
-                  href="/modeller"
-                  className="hover:text-ink transition-colors"
-                >
-                  Saç ve Sakal Modelleri
-                </Link>
-              </li>
-              <li>
-                <Link
                   href="/galeri"
                   className="hover:text-ink transition-colors"
                 >
                   Galeri
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/hakkimizda"
-                  className="hover:text-ink transition-colors"
-                >
-                  Hakkımızda
                 </Link>
               </li>
               <li>
@@ -115,6 +99,32 @@ export function PublicFooter({ settings }: FooterProps) {
                     className="hover:text-ink transition-colors"
                   >
                     Instagram
+                  </a>
+                </li>
+              )}
+              {settings.tiktok && (
+                <li className="flex items-center gap-2">
+                  <Music2 className="h-4 w-4 shrink-0 text-accent" />
+                  <a
+                    href={settings.tiktok}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-ink transition-colors"
+                  >
+                    TikTok
+                  </a>
+                </li>
+              )}
+              {settings.whatsapp && (
+                <li className="flex items-center gap-2">
+                  <MessageCircle className="h-4 w-4 shrink-0 text-accent" />
+                  <a
+                    href={`https://wa.me/${settings.whatsapp.replace(/\D/g, "")}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-ink transition-colors"
+                  >
+                    WhatsApp
                   </a>
                 </li>
               )}

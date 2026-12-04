@@ -7,8 +7,12 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { assertAdminOrThrow, DEV_ADMIN_COOKIE } from "@/lib/auth/admin";
 import {
+  addDevGalleryImage,
   createDevAppointment,
+  deleteDevGalleryImage,
+  saveDevReelUrls,
   updateDevAppointmentStatus,
+  updateDevGalleryImage,
 } from "@/lib/data/dev-store";
 import {
   appointmentSchema,
@@ -26,22 +30,18 @@ export interface AdminActionResult {
 }
 
 export async function loginAdminAction(payload: {
-  email: string;
   password: string;
 }): Promise<AdminActionResult> {
   const parsed = loginSchema.safeParse(payload);
   if (!parsed.success) {
     return {
       success: false,
-      message: parsed.error.issues[0]?.message ?? "Geçersiz giriş bilgileri.",
+      message: parsed.error.issues[0]?.message ?? "Geçersiz şifre.",
     };
   }
 
   if (!isSupabaseConfigured()) {
-    if (
-      parsed.data.email === "admin@ardaresmi.com" &&
-      parsed.data.password === "123456"
-    ) {
+    if (parsed.data.password === "ardaressmi.27") {
       const cookieStore = await cookies();
       cookieStore.set(DEV_ADMIN_COOKIE, "1", {
         httpOnly: true,
@@ -49,11 +49,11 @@ export async function loginAdminAction(payload: {
         path: "/",
       });
       revalidatePath("/admin");
-      return { success: true, message: "Geliştirme oturumu açıldı." };
+      return { success: true, message: "Giriş başarılı." };
     }
     return {
       success: false,
-      message: "Geliştirme bilgileri: admin@ardaresmi.com / 123456",
+      message: "Şifre hatalı.",
     };
   }
 
@@ -66,15 +66,16 @@ export async function loginAdminAction(payload: {
     };
   }
 
+  const adminEmail = process.env.ADMIN_EMAIL || "admin@ardaresmi.com";
   const { data, error } = await supabase.auth.signInWithPassword({
-    email: parsed.data.email,
+    email: adminEmail,
     password: parsed.data.password,
   });
 
   if (error || !data.user) {
     return {
       success: false,
-      message: "E-posta veya parola hatalı.",
+      message: "Şifre hatalı.",
     };
   }
 
@@ -310,7 +311,16 @@ export async function addGalleryImageAction(params: {
   }
 
   const supabase = await createClient();
-  if (!supabase) return { success: false, message: "Veritabanı bağlantısı yok." };
+  if (!supabase) {
+    addDevGalleryImage({
+      storage_path: params.storage_path,
+      ...parsed.data,
+    });
+    revalidatePath("/");
+    revalidatePath("/galeri");
+    revalidatePath("/admin/galeri");
+    return { success: true, message: "Galeri görseli eklendi." };
+  }
 
   const { error } = await supabase.from("gallery_images").insert({
     storage_path: params.storage_path,
@@ -336,7 +346,14 @@ export async function updateGalleryImageAction(params: {
 }): Promise<AdminActionResult> {
   await assertAdminOrThrow();
   const supabase = await createClient();
-  if (!supabase) return { success: false, message: "Veritabanı bağlantısı yok." };
+  if (!supabase) {
+    const ok = updateDevGalleryImage(params);
+    if (!ok) return { success: false, message: "Görsel bulunamadı." };
+    revalidatePath("/");
+    revalidatePath("/galeri");
+    revalidatePath("/admin/galeri");
+    return { success: true, message: "Görsel güncellendi." };
+  }
 
   const { error } = await supabase
     .from("gallery_images")
@@ -364,7 +381,14 @@ export async function deleteGalleryImageAction(params: {
 }): Promise<AdminActionResult> {
   await assertAdminOrThrow();
   const supabase = await createClient();
-  if (!supabase) return { success: false, message: "Veritabanı bağlantısı yok." };
+  if (!supabase) {
+    const ok = deleteDevGalleryImage(params.id);
+    if (!ok) return { success: false, message: "Görsel bulunamadı." };
+    revalidatePath("/");
+    revalidatePath("/galeri");
+    revalidatePath("/admin/galeri");
+    return { success: true, message: "Görsel silindi." };
+  }
 
   if (params.storage_path && !params.storage_path.startsWith("http")) {
     await supabase.storage.from("berber-media").remove([params.storage_path]);
@@ -432,12 +456,68 @@ export async function updateSiteContentAction(payload: {
   return { success: true, message: "Site içerikleri kaydedildi." };
 }
 
+export async function updateReelUrlsAction(
+  urls: string[]
+): Promise<AdminActionResult> {
+  await assertAdminOrThrow();
+
+  const normalized = Array.from({ length: 4 }, (_, i) =>
+    typeof urls[i] === "string" ? urls[i].trim() : ""
+  );
+
+  for (let i = 0; i < normalized.length; i++) {
+    const val = normalized[i];
+    if (!val) continue;
+    if (/instagram\.com\/(?:reel|reels|p)\//i.test(val)) {
+      return {
+        success: false,
+        message: `${i + 1}. video için Instagram sayfa linki yerine "Video Yükle" butonunu kullanın veya doğrudan .mp4 video linki girin.`,
+      };
+    }
+    if (
+      !val.startsWith("https://") &&
+      !val.startsWith("http://") &&
+      !val.startsWith("/")
+    ) {
+      return {
+        success: false,
+        message: `${i + 1}. video linki geçerli bir URL (https://...) veya yerel yol (/media/...) olmalıdır.`,
+      };
+    }
+  }
+
+  const supabase = await createClient();
+  if (!supabase) {
+    saveDevReelUrls(normalized);
+    revalidatePath("/");
+    revalidatePath("/admin/site-icerikleri");
+    return { success: true, message: "Reels video linkleri kaydedildi." };
+  }
+
+  const { error } = await supabase
+    .from("business_settings")
+    .update({ reel_urls: normalized })
+    .eq("id", 1);
+
+  if (error) {
+    return {
+      success: false,
+      message: "Reels video linkleri güncellenemedi.",
+    };
+  }
+
+  revalidatePath("/");
+  revalidatePath("/admin/site-icerikleri");
+  return { success: true, message: "Reels video linkleri kaydedildi." };
+}
+
 export async function updateBusinessSettingsAction(payload: {
   business_name: string;
   address: string;
   phone: string;
   whatsapp: string;
   instagram: string;
+  tiktok?: string;
   maps_url: string;
   working_hours: WorkingHours;
   slot_interval_minutes: number;
@@ -458,6 +538,9 @@ export async function updateBusinessSettingsAction(payload: {
       phone: payload.phone.trim(),
       whatsapp: payload.whatsapp.trim(),
       instagram: payload.instagram.trim(),
+      ...(typeof payload.tiktok === "string"
+        ? { tiktok: payload.tiktok.trim() }
+        : {}),
       maps_url: payload.maps_url.trim(),
       working_hours: payload.working_hours,
       slot_interval_minutes: Number(payload.slot_interval_minutes),

@@ -12,14 +12,14 @@ export function InstagramReelsSection({
 
   if (reels.length === 0) {
     return (
-      <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         {[1, 2, 3, 4].map((slot) => (
           <a
             key={slot}
             href={profileUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex aspect-[9/16] flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border-strong bg-surface p-4 text-center transition-colors hover:border-accent"
+            className="group flex aspect-[9/16] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border-strong bg-surface p-4 text-center transition-colors hover:border-accent"
           >
             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-soft text-accent transition-transform group-hover:scale-110">
               <Play className="h-5 w-5 fill-current" />

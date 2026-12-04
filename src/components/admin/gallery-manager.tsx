@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Upload, Trash2, Eye, EyeOff } from "lucide-react";
 import type { GalleryCategory, GalleryImage } from "@/types/database";
-import { createClient } from "@/lib/supabase/client";
 import { getStoragePublicUrl } from "@/lib/supabase/config";
 import {
   addGalleryImageAction,
@@ -18,7 +17,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
-const MAX_SIZE_BYTES = 5 * 1024 * 1024;
+const MAX_SIZE_BYTES = 10 * 1024 * 1024;
 
 export function GalleryManager({
   initialImages,
@@ -53,7 +52,7 @@ export function GalleryManager({
     if (file.size > MAX_SIZE_BYTES) {
       toast({
         title: "Dosya çok büyük",
-        description: "Maksimum dosya boyutu 5 MB olmalıdır.",
+        description: "Maksimum dosya boyutu 10 MB olmalıdır.",
         type: "error",
       });
       return;
@@ -61,18 +60,22 @@ export function GalleryManager({
 
     setUploading(true);
     try {
-      const supabase = createClient();
-      const ext = file.name.split(".").pop() || "jpg";
-      const path = `gallery/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const formData = new FormData();
+      formData.append("file", file);
 
-      const { error: uploadError } = await supabase.storage
-        .from("berber-media")
-        .upload(path, file, { contentType: file.type, upsert: false });
+      const uploadRes = await fetch("/api/admin/upload-gallery", {
+        method: "POST",
+        body: formData,
+      });
+      const uploadJson = (await uploadRes.json()) as {
+        storage_path?: string;
+        error?: string;
+      };
 
-      if (uploadError) {
+      if (!uploadRes.ok || !uploadJson.storage_path) {
         toast({
           title: "Yükleme hatası",
-          description: uploadError.message,
+          description: uploadJson.error ?? "Görsel yüklenemedi.",
           type: "error",
         });
         setUploading(false);
@@ -80,7 +83,7 @@ export function GalleryManager({
       }
 
       const res = await addGalleryImageAction({
-        storage_path: path,
+        storage_path: uploadJson.storage_path,
         alt_text: altText || "Berber galeri fotoğrafı",
         caption,
         category,

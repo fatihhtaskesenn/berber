@@ -65,8 +65,7 @@ export const serviceSchema = z.object({
 });
 
 export const loginSchema = z.object({
-  email: z.string().trim().email("Geçerli bir e-posta adresi girin."),
-  password: z.string().min(6, "Parola en az 6 karakter olmalıdır."),
+  password: z.string().min(1, "Lütfen şifrenizi girin."),
 });
 
 export const specialClosedDateSchema = z.object({

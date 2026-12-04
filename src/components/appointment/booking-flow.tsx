@@ -90,9 +90,9 @@ export function BookingFlow({
   const defaultService =
     services.find((s) => s.id === initialServiceId)?.id ?? services[0]?.id ?? "";
 
+  const [selectedServiceId, setSelectedServiceId] = useState<string>("");
   const [selectedDate, setSelectedDate] = useState<string>("");
   const [selectedTime, setSelectedTime] = useState<string>("");
-  const [selectedServiceId, setSelectedServiceId] = useState<string>("");
 
   const [timeline, setTimeline] = useState<SlotTimelineItem[]>(initialTimeline);
   const [loadedKey, setLoadedKey] = useState<string>(
@@ -119,8 +119,8 @@ export function BookingFlow({
     price: number;
   } | null>(null);
 
+  const dateSectionRef = useRef<HTMLDivElement>(null);
   const timeSectionRef = useRef<HTMLDivElement>(null);
-  const serviceSectionRef = useRef<HTMLDivElement>(null);
   const contactSectionRef = useRef<HTMLDivElement>(null);
 
   const selectedService =
@@ -152,10 +152,18 @@ export function BookingFlow({
     }, 90);
   };
 
+  const handleServiceSelect = (serviceId: string) => {
+    setSelectedServiceId(serviceId);
+    setSelectedDate("");
+    setSelectedTime("");
+    setValue("service_id", serviceId, { shouldValidate: true });
+    setValue("start_time", "");
+    scrollToRef(dateSectionRef);
+  };
+
   const handleDateSelect = (date: string) => {
     setSelectedDate(date);
     setSelectedTime("");
-    setSelectedServiceId("");
     setValue("appointment_date", date);
     setValue("start_time", "");
     scrollToRef(timeSectionRef);
@@ -164,19 +172,13 @@ export function BookingFlow({
   const handleTimeSelect = (time: string) => {
     setSelectedTime(time);
     setValue("start_time", time, { shouldValidate: true });
-    scrollToRef(serviceSectionRef);
-  };
-
-  const handleServiceSelect = (serviceId: string) => {
-    setSelectedServiceId(serviceId);
-    setValue("service_id", serviceId, { shouldValidate: true });
     scrollToRef(contactSectionRef);
   };
 
   const handleResetAll = () => {
+    setSelectedServiceId("");
     setSelectedDate("");
     setSelectedTime("");
-    setSelectedServiceId("");
     setServerError(null);
     reset({
       service_id: defaultService,
@@ -369,24 +371,7 @@ export function BookingFlow({
             </div>
           </div>
 
-          <Button
-            variant="outline"
-            onClick={() => {
-              setConfirmedBooking(null);
-              setSelectedDate("");
-              setSelectedTime("");
-              setSelectedServiceId("");
-              reset({
-                service_id: defaultService,
-                appointment_date: initialDate,
-                start_time: "",
-                customer_name: "",
-                customer_phone: "",
-                customer_note: "",
-              });
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-          >
+          <Button variant="outline" onClick={handleResetAll}>
             Yeni Randevu Oluştur
           </Button>
         </CardContent>
@@ -400,98 +385,169 @@ export function BookingFlow({
       className="mx-auto w-full max-w-3xl space-y-6 pb-20 lg:pb-8"
       noValidate
     >
-      {/* 1. Gun Secimi */}
-      <Card className="overflow-hidden border-t-4 border-t-accent shadow-xs">
-        <CardContent className="p-4 sm:p-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                <Calendar className="h-5 w-5" />
-              </span>
-              <div>
-                <h2 className="font-display text-2xl font-semibold text-ink leading-tight">
-                  Hangi Gün Gelmek İstersiniz?
-                </h2>
-                <p className="text-xs text-ink-muted">
-                  Gün seçtiğinizde o günün müsaitlik tablosu açılacaktır
-                </p>
-              </div>
-            </div>
+      {/* 1. Hizmetlerimiz (Acilista ilk bu cikar) */}
+      <Card className="overflow-hidden border-border-strong shadow-xs">
+        <div className="flex items-center justify-between bg-[#2F343A] px-5 py-3.5 text-white">
+          <div className="flex items-center gap-2">
+            <Scissors className="h-4 w-4 text-[#D9B89C]" />
+            <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-wide">
+              Hizmetlerimiz
+            </h2>
+          </div>
+          {selectedServiceId && (
+            <button
+              type="button"
+              onClick={handleResetAll}
+              className="inline-flex items-center gap-1 rounded-md bg-white/10 px-2.5 py-1 text-xs font-medium text-white hover:bg-white/20 transition-colors cursor-pointer"
+            >
+              <RotateCcw className="h-3 w-3" />
+              Tümünü Temizle
+            </button>
+          )}
+        </div>
 
-            <div className="flex items-center gap-2">
-              {selectedDate && (
+        <div className="divide-y divide-border-subtle bg-surface">
+          {services.map((service) => {
+            const active = service.id === selectedServiceId;
+            return (
+              <div
+                key={service.id}
+                onClick={() => handleServiceSelect(service.id)}
+                className={cn(
+                  "flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 transition-colors cursor-pointer",
+                  active
+                    ? "bg-accent-soft/75 border-l-4 border-l-accent"
+                    : "hover:bg-canvas/70"
+                )}
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-sm sm:text-base font-semibold text-ink truncate">
+                    {service.name}
+                  </p>
+                  <p className="text-xs text-ink-muted">
+                    {formatDuration(service.duration_minutes)} •{" "}
+                    <span className="font-semibold text-ink-secondary">
+                      {formatPrice(service.price)}
+                    </span>
+                  </p>
+                </div>
+
                 <Button
                   type="button"
-                  variant="outline"
                   size="sm"
-                  onClick={handleResetAll}
-                  className="h-9 gap-1.5 text-xs"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Tümünü Temizle
-                </Button>
-              )}
-              <Input
-                id="appointment-date"
-                type="date"
-                min={minDate}
-                max={maxDate}
-                value={selectedDate || initialDate}
-                onChange={(e) => handleDateSelect(e.target.value)}
-                className="h-9 w-auto text-xs"
-                aria-label="Farklı tarih seç"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7 sm:gap-2">
-            {calendarDays.map((item) => {
-              const active = selectedDate === item.date;
-              return (
-                <button
-                  key={item.date}
-                  type="button"
-                  disabled={item.isClosed}
-                  onClick={() => handleDateSelect(item.date)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleServiceSelect(service.id);
+                  }}
                   className={cn(
-                    "flex min-w-0 flex-col items-center justify-between rounded-xl border px-1.5 py-2.5 transition-all active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+                    "shrink-0 h-9 px-4 text-xs sm:text-sm font-semibold",
                     active
-                      ? "border-accent bg-accent text-white shadow-sm"
-                      : "border-border-subtle bg-surface text-ink hover:border-accent/50"
+                      ? "bg-[#1f6f4a] hover:bg-[#18583a] text-white"
+                      : "bg-accent hover:bg-accent/90 text-white"
                   )}
                 >
-                  <span
-                    className={cn(
-                      "text-[11px] font-medium uppercase",
-                      active ? "text-white/85" : "text-ink-muted"
-                    )}
-                  >
-                    {item.weekday}
-                  </span>
-                  <span className="font-display text-2xl font-bold leading-tight my-0.5">
-                    {item.dayNum}
-                  </span>
-                  <span
-                    className={cn(
-                      "text-[11px] font-medium",
-                      active
-                        ? "text-white/95"
-                        : item.tag
-                          ? "text-accent"
-                          : "text-ink-secondary"
-                    )}
-                  >
-                    {item.isClosed ? "Kapalı" : item.tag ?? item.month}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </CardContent>
+                  {active ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" />
+                      Seçildi
+                    </>
+                  ) : (
+                    "Randevu al"
+                  )}
+                </Button>
+              </div>
+            );
+          })}
+        </div>
+        {errors.service_id && (
+          <p className="px-5 py-2 text-xs text-[#a62b2b]">
+            {errors.service_id.message}
+          </p>
+        )}
       </Card>
 
-      {/* 2. Musaitlik Tablosu (Gun secilince acilir) */}
-      {selectedDate && (
+      {/* 2. Tarih Secimi (Hizmet secilince acilir) */}
+      {selectedServiceId && (
+        <div ref={dateSectionRef} className="scroll-mt-6">
+          <Card className="overflow-hidden border-t-4 border-t-accent shadow-xs">
+            <CardContent className="p-4 sm:p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                    <Calendar className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h2 className="font-display text-2xl font-semibold text-ink leading-tight">
+                      Hangi Gün Gelmek İstersiniz?
+                    </h2>
+                    <p className="text-xs text-ink-muted">
+                      {selectedService?.name} için tarih seçin
+                    </p>
+                  </div>
+                </div>
+
+                <Input
+                  id="appointment-date"
+                  type="date"
+                  min={minDate}
+                  max={maxDate}
+                  value={selectedDate || initialDate}
+                  onChange={(e) => handleDateSelect(e.target.value)}
+                  className="h-9 w-auto text-xs"
+                  aria-label="Farklı tarih seç"
+                />
+              </div>
+
+              <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7 sm:gap-2">
+                {calendarDays.map((item) => {
+                  const active = selectedDate === item.date;
+                  return (
+                    <button
+                      key={item.date}
+                      type="button"
+                      disabled={item.isClosed}
+                      onClick={() => handleDateSelect(item.date)}
+                      className={cn(
+                        "flex min-w-0 flex-col items-center justify-between rounded-xl border px-1.5 py-2.5 transition-all active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+                        active
+                          ? "border-accent bg-accent text-white shadow-sm"
+                          : "border-border-subtle bg-surface text-ink hover:border-accent/50"
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "text-[11px] font-medium uppercase",
+                          active ? "text-white/85" : "text-ink-muted"
+                        )}
+                      >
+                        {item.weekday}
+                      </span>
+                      <span className="font-display text-2xl font-bold leading-tight my-0.5">
+                        {item.dayNum}
+                      </span>
+                      <span
+                        className={cn(
+                          "text-[11px] font-medium",
+                          active
+                            ? "text-white/95"
+                            : item.tag
+                              ? "text-accent"
+                              : "text-ink-secondary"
+                        )}
+                      >
+                        {item.isClosed ? "Kapalı" : item.tag ?? item.month}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* 3. Musaitlik Tablosu (Tarih secilince acilir) */}
+      {selectedServiceId && selectedDate && (
         <div ref={timeSectionRef} className="scroll-mt-6">
           <Card className="overflow-hidden border-t-4 border-t-[#1f6f4a] shadow-xs">
             <CardContent className="p-4 sm:p-6 space-y-5">
@@ -629,93 +685,8 @@ export function BookingFlow({
         </div>
       )}
 
-      {/* 3. Hizmet Secimi (Saat secilince acilir) */}
-      {selectedDate && selectedTime && (
-        <div ref={serviceSectionRef} className="scroll-mt-6">
-          <Card className="overflow-hidden border-t-4 border-t-brand shadow-xs">
-            <CardContent className="p-4 sm:p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                    <Scissors className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <h2 className="font-display text-2xl font-semibold text-ink leading-tight">
-                      Hizmet Seçin
-                    </h2>
-                    <p className="text-xs text-ink-muted">
-                      Almak istediğiniz hizmeti seçin
-                    </p>
-                  </div>
-                </div>
-                <Badge variant="accent">{services.length} Hizmet</Badge>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                {services.map((service) => {
-                  const active = service.id === selectedServiceId;
-                  return (
-                    <button
-                      key={service.id}
-                      type="button"
-                      onClick={() => handleServiceSelect(service.id)}
-                      className={cn(
-                        "relative rounded-xl border p-4 text-left transition-all active:scale-[0.99] cursor-pointer",
-                        active
-                          ? "border-accent bg-accent-soft/75 ring-1 ring-accent shadow-xs"
-                          : "border-border-subtle bg-surface hover:border-border-strong"
-                      )}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="space-y-1">
-                          <span className="font-semibold text-sm text-ink block">
-                            {service.name}
-                          </span>
-                          <p className="text-xs text-ink-secondary line-clamp-2">
-                            {service.description}
-                          </p>
-                        </div>
-                        <span
-                          className={cn(
-                            "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors",
-                            active
-                              ? "bg-accent border-accent text-white"
-                              : "border-border-strong bg-canvas"
-                          )}
-                        >
-                          {active && <Check className="h-3 w-3" />}
-                        </span>
-                      </div>
-                      <div className="mt-3 flex items-center justify-between border-t border-border-subtle/70 pt-2.5 text-xs">
-                        <span className="inline-flex items-center gap-1 text-ink-muted">
-                          <Clock className="h-3.5 w-3.5 text-accent" />
-                          {formatDuration(service.duration_minutes)}
-                        </span>
-                        <span
-                          className={cn(
-                            "font-bold text-sm",
-                            active ? "text-accent" : "text-ink"
-                          )}
-                        >
-                          {formatPrice(service.price)}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-              {errors.service_id && (
-                <p className="text-xs text-[#a62b2b]">
-                  {errors.service_id.message}
-                </p>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {/* 4. Iletisim Bilgileri (Hizmet secilince acilir) */}
-      {selectedDate && selectedTime && selectedServiceId && (
+      {/* 4. Iletisim Bilgileri (Saat secilince acilir) */}
+      {selectedServiceId && selectedDate && selectedTime && (
         <div ref={contactSectionRef} className="scroll-mt-6">
           <Card className="overflow-hidden border-t-4 border-t-accent shadow-xs">
             <CardContent className="p-4 sm:p-6 space-y-5">
@@ -733,8 +704,14 @@ export function BookingFlow({
                 </div>
               </div>
 
-              {/* Compact Summary Strip */}
               <div className="rounded-xl border border-border-subtle bg-canvas p-3.5 text-xs space-y-1.5">
+                <div className="flex justify-between gap-2">
+                  <span className="text-ink-muted">Hizmet</span>
+                  <span className="font-semibold text-accent text-right">
+                    {selectedService?.name} (
+                    {selectedService ? formatPrice(selectedService.price) : ""})
+                  </span>
+                </div>
                 <div className="flex justify-between gap-2">
                   <span className="text-ink-muted">Tarih & Saat</span>
                   <span className="font-semibold text-ink text-right">
@@ -742,13 +719,6 @@ export function BookingFlow({
                     {selectedSlotItem
                       ? `${selectedSlotItem.time} – ${selectedSlotItem.endTime}`
                       : selectedTime}
-                  </span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span className="text-ink-muted">Hizmet</span>
-                  <span className="font-semibold text-accent text-right">
-                    {selectedService?.name} (
-                    {selectedService ? formatPrice(selectedService.price) : ""})
                   </span>
                 </div>
               </div>

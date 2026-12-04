@@ -1,14 +1,22 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { FALLBACK_SERVICES } from "@/lib/data/defaults";
+import { FALLBACK_GALLERY, FALLBACK_SERVICES } from "@/lib/data/defaults";
 import { minutesToTime, timeToMinutes } from "@/lib/utils/format";
-import type { Appointment, AppointmentStatus, BookedSlot } from "@/types/database";
+import type {
+  Appointment,
+  AppointmentStatus,
+  BookedSlot,
+  GalleryCategory,
+  GalleryImage,
+} from "@/types/database";
 
 const STORE_DIR = process.env.VERCEL
   ? path.join(os.tmpdir(), "berber-dev-data")
   : path.join(process.cwd(), ".dev-data");
 const STORE_FILE = path.join(STORE_DIR, "appointments.json");
+const REELS_FILE = path.join(STORE_DIR, "reels.json");
+const GALLERY_FILE = path.join(STORE_DIR, "gallery.json");
 
 function ensureStore(): Appointment[] {
   try {
@@ -40,11 +48,11 @@ function attachService(item: Appointment): Appointment {
     ...item,
     service: svc
       ? {
-          id: svc.id,
-          name: svc.name,
-          price: svc.price,
-          duration_minutes: svc.duration_minutes,
-        }
+        id: svc.id,
+        name: svc.name,
+        price: svc.price,
+        duration_minutes: svc.duration_minutes,
+      }
       : item.service ?? null,
   };
 }
@@ -152,5 +160,131 @@ export function updateDevAppointmentStatus(params: {
   };
 
   writeStore(items);
+  return true;
+}
+
+export function getDevReelUrls(): string[] {
+  try {
+    if (!fs.existsSync(REELS_FILE)) return [];
+    const raw = fs.readFileSync(REELS_FILE, "utf8");
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.map((item) => (typeof item === "string" ? item.trim() : ""))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveDevReelUrls(urls: string[]): string[] {
+  if (!fs.existsSync(STORE_DIR)) {
+    fs.mkdirSync(STORE_DIR, { recursive: true });
+  }
+  const normalized = urls.slice(0, 4).map((u) => u.trim());
+  fs.writeFileSync(REELS_FILE, JSON.stringify(normalized, null, 2), "utf8");
+  return normalized;
+}
+
+function ensureGalleryStore(): GalleryImage[] {
+  try {
+    if (!fs.existsSync(STORE_DIR)) {
+      fs.mkdirSync(STORE_DIR, { recursive: true });
+    }
+    if (!fs.existsSync(GALLERY_FILE)) {
+      fs.writeFileSync(
+        GALLERY_FILE,
+        JSON.stringify(FALLBACK_GALLERY, null, 2),
+        "utf8"
+      );
+      return [...FALLBACK_GALLERY];
+    }
+    const raw = fs.readFileSync(GALLERY_FILE, "utf8");
+    const parsed = JSON.parse(raw) as GalleryImage[];
+    return Array.isArray(parsed) ? parsed : [...FALLBACK_GALLERY];
+  } catch {
+    return [...FALLBACK_GALLERY];
+  }
+}
+
+function writeGalleryStore(items: GalleryImage[]): void {
+  if (!fs.existsSync(STORE_DIR)) {
+    fs.mkdirSync(STORE_DIR, { recursive: true });
+  }
+  fs.writeFileSync(GALLERY_FILE, JSON.stringify(items, null, 2), "utf8");
+}
+
+export function getDevGalleryImages(): GalleryImage[] {
+  return ensureGalleryStore().sort((a, b) => {
+    const orderCmp = a.sort_order - b.sort_order;
+    if (orderCmp !== 0) return orderCmp;
+    return b.created_at.localeCompare(a.created_at);
+  });
+}
+
+export function addDevGalleryImage(params: {
+  storage_path: string;
+  alt_text: string;
+  caption: string;
+  category: GalleryCategory;
+  sort_order: number;
+  is_visible: boolean;
+}): GalleryImage {
+  const items = ensureGalleryStore();
+  const created: GalleryImage = {
+    id: crypto.randomUUID(),
+    storage_path: params.storage_path,
+    alt_text: params.alt_text.trim(),
+    caption: params.caption.trim(),
+    category: params.category,
+    sort_order: params.sort_order,
+    is_visible: params.is_visible,
+    created_at: new Date().toISOString(),
+  };
+  writeGalleryStore([created, ...items]);
+  return created;
+}
+
+export function updateDevGalleryImage(params: {
+  id: string;
+  is_visible: boolean;
+  sort_order: number;
+  alt_text: string;
+  caption: string;
+}): boolean {
+  const items = ensureGalleryStore();
+  const idx = items.findIndex((img) => img.id === params.id);
+  if (idx === -1) return false;
+  items[idx] = {
+    ...items[idx],
+    is_visible: params.is_visible,
+    sort_order: params.sort_order,
+    alt_text: params.alt_text.trim(),
+    caption: params.caption.trim(),
+  };
+  writeGalleryStore(items);
+  return true;
+}
+
+export function deleteDevGalleryImage(id: string): boolean {
+  const items = ensureGalleryStore();
+  const target = items.find((img) => img.id === id);
+  if (!target) return false;
+
+  if (target.storage_path.startsWith("/media/gallery/custom-")) {
+    const absPath = path.join(
+      process.cwd(),
+      "public",
+      target.storage_path.replace(/^\/+/, "")
+    );
+    if (fs.existsSync(absPath)) {
+      try {
+        fs.unlinkSync(absPath);
+      } catch {
+        // Ignore cleanup failure
+      }
+    }
+  }
+
+  writeGalleryStore(items.filter((img) => img.id !== id));
   return true;
 }

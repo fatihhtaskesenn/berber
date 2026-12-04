@@ -4,6 +4,7 @@ import {
   Phone,
   MessageCircle,
   Camera,
+  Music2,
   Clock,
   ExternalLink,
 } from "lucide-react";
@@ -108,6 +109,23 @@ export default async function ContactPage() {
                     </div>
                   </div>
                 )}
+
+                {settings.tiktok && (
+                  <div className="flex items-start gap-3">
+                    <Music2 className="h-5 w-5 text-accent shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-medium text-ink">TikTok</p>
+                      <a
+                        href={settings.tiktok}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-ink-secondary hover:text-ink"
+                      >
+                        Profili Ziyaret Et
+                      </a>
+                    </div>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -160,6 +178,40 @@ export default async function ContactPage() {
           </Card>
         </div>
       </div>
+
+      <Card className="overflow-hidden">
+        <CardContent className="p-0">
+          <div className="flex items-center justify-between border-b border-border-subtle px-6 py-4">
+            <div className="flex items-center gap-2">
+              <MapPin className="h-5 w-5 text-accent" />
+              <h2 className="font-display text-xl font-semibold text-ink">
+                Dükkan Konumu — Arda Ressmi
+              </h2>
+            </div>
+            {settings.maps_url && (
+              <a
+                href={settings.maps_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline"
+              >
+                Yol Tarifi Al
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            )}
+          </div>
+          <div className="aspect-[16/9] sm:aspect-[21/9] w-full bg-muted">
+            <iframe
+              src="https://maps.google.com/maps?q=37.0788943,37.3246573&z=17&output=embed"
+              title="Arda Ressmi Konumu"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              className="h-full w-full border-0"
+              allowFullScreen
+            />
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

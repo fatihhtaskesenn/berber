@@ -77,10 +77,12 @@ export interface BusinessSettings {
   hero_subtitle: string;
   hero_image_path: string | null;
   logo_path: string | null;
+  reel_urls?: string[];
   address: string;
   phone: string;
   whatsapp: string;
   instagram: string;
+  tiktok?: string;
   maps_url: string;
   footer_text: string;
   working_hours: WorkingHours;

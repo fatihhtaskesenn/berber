@@ -1,9 +1,12 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 
 export function IntroHeroVideo() {
+  const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
+  const lastTapRef = useRef<number>(0);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -22,12 +25,22 @@ export function IntroHeroVideo() {
     }
   };
 
+  const handleIntroClick = () => {
+    const now = Date.now();
+    if (now - lastTapRef.current <= 400) {
+      lastTapRef.current = 0;
+      router.push("/admin");
+      return;
+    }
+    lastTapRef.current = now;
+  };
+
   return (
     <section
       aria-label="Tanıtım videosu"
       className="relative w-full overflow-hidden bg-canvas"
     >
-      <div className="relative mx-auto max-w-6xl">
+      <div className="relative mx-auto max-w-6xl" onClick={handleIntroClick}>
         <video
           ref={videoRef}
           src="/media/ardaressmiintro.mp4"
@@ -36,7 +49,7 @@ export function IntroHeroVideo() {
           playsInline
           preload="auto"
           onEnded={handleEnded}
-          className="mx-auto block w-full max-h-[64vh] object-contain mix-blend-multiply"
+          className="mx-auto block w-full max-h-[64vh] object-contain mix-blend-multiply select-none"
         />
 
         {/* Soft edge transitions blending video into canvas */}

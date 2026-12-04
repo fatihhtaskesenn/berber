@@ -2,11 +2,12 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Save, Upload } from "lucide-react";
+import { Film, Save, Upload } from "lucide-react";
 import type { BusinessSettings } from "@/types/database";
-import { createClient } from "@/lib/supabase/client";
-import { getStoragePublicUrl } from "@/lib/supabase/config";
-import { updateSiteContentAction } from "@/app/actions/admin";
+import {
+  updateReelUrlsAction,
+  updateSiteContentAction,
+} from "@/app/actions/admin";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,11 +16,19 @@ import { useToast } from "@/components/ui/toast";
 
 export function SiteContentManager({
   settings,
+  initialReelUrls = [],
 }: {
   settings: BusinessSettings;
+  initialReelUrls?: string[];
 }) {
   const router = useRouter();
   const { toast } = useToast();
+
+  const [reelUrls, setReelUrls] = useState<string[]>(() =>
+    Array.from({ length: 4 }, (_, i) => initialReelUrls[i] ?? "")
+  );
+  const [savingReels, setSavingReels] = useState(false);
+  const [uploadingReelIdx, setUploadingReelIdx] = useState<number | null>(null);
 
   const [businessName, setBusinessName] = useState(settings.business_name);
   const [tagline, setTagline] = useState(settings.tagline);
@@ -29,49 +38,56 @@ export function SiteContentManager({
   const [aboutTitle, setAboutTitle] = useState(settings.about_title);
   const [aboutContent, setAboutContent] = useState(settings.about_content);
   const [footerText, setFooterText] = useState(settings.footer_text);
-  const [heroImagePath, setHeroImagePath] = useState<string | null>(
-    settings.hero_image_path
-  );
-  const [logoPath, setLogoPath] = useState<string | null>(settings.logo_path);
   const [saving, setSaving] = useState(false);
-  const [uploadingField, setUploadingField] = useState<"hero" | "logo" | null>(
-    null
-  );
 
-  const handleUploadAsset = async (
-    file: File | undefined,
-    target: "hero" | "logo"
-  ) => {
+  const handleUploadReel = async (file: File | undefined, idx: number) => {
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size > 50 * 1024 * 1024) {
       toast({
         title: "Dosya çok büyük",
-        description: "Maksimum 5 MB boyutunda görsel yükleyebilirsiniz.",
+        description: "Maksimum 50 MB boyutunda video yükleyebilirsiniz.",
         type: "error",
       });
       return;
     }
 
-    setUploadingField(target);
+    setUploadingReelIdx(idx);
     try {
-      const supabase = createClient();
-      const ext = file.name.split(".").pop() || "jpg";
-      const path = `site/${target}-${Date.now()}.${ext}`;
-      const { error } = await supabase.storage
-        .from("berber-media")
-        .upload(path, file, { contentType: file.type, upsert: true });
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("slot", String(idx + 1));
 
-      if (error) {
-        toast({ title: "Yükleme hatası", description: error.message, type: "error" });
-      } else {
-        if (target === "hero") setHeroImagePath(path);
-        else setLogoPath(path);
+      const response = await fetch("/api/admin/upload-reel", {
+        method: "POST",
+        body: formData,
+      });
+      const result = (await response.json()) as { url?: string; error?: string };
+
+      if (!response.ok || !result.url) {
         toast({
-          title: "Görsel yüklendi",
-          description: "Değişikliği kalıcı yapmak için Kaydet butonuna basın.",
-          type: "info",
+          title: "Yükleme hatası",
+          description: result.error ?? "Video yüklenemedi.",
+          type: "error",
         });
+        return;
       }
+
+      const next = [...reelUrls];
+      next[idx] = result.url;
+      setReelUrls(next);
+
+      const saveRes = await updateReelUrlsAction(next);
+      if (!saveRes.success) {
+        toast({ title: "Hata", description: saveRes.message, type: "error" });
+        return;
+      }
+
+      toast({
+        title: "Video güncellendi",
+        description: `${idx + 1}. video yüklendi ve kaydedildi.`,
+        type: "success",
+      });
+      router.refresh();
     } catch (err) {
       toast({
         title: "Hata",
@@ -79,7 +95,7 @@ export function SiteContentManager({
         type: "error",
       });
     } finally {
-      setUploadingField(null);
+      setUploadingReelIdx(null);
     }
   };
 
@@ -95,8 +111,6 @@ export function SiteContentManager({
       about_title: aboutTitle,
       about_content: aboutContent,
       footer_text: footerText,
-      hero_image_path: heroImagePath,
-      logo_path: logoPath,
     });
     setSaving(false);
 
@@ -109,7 +123,98 @@ export function SiteContentManager({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <div className="space-y-6">
+      <Card>
+        <CardContent className="p-6 space-y-4">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 className="font-display text-2xl font-semibold text-ink flex items-center gap-2">
+                <Film className="h-5 w-5 text-accent" />
+                Ana Sayfa Reels Videoları
+              </h2>
+              <p className="text-xs text-ink-secondary mt-1">
+                Ana sayfada sessiz ve döngüde oynayan 4 videoyu bilgisayarınızdan
+                veya telefonunuzdan doğrudan video dosyası (.mp4, .mov, .webm)
+                seçerek değiştirebilirsiniz.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            {[0, 1, 2, 3].map((idx) => {
+              const currentUrl = reelUrls[idx] ?? "";
+              return (
+                <div
+                  key={idx}
+                  className="rounded-lg border border-border-subtle bg-muted/30 p-3.5 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-ink">
+                      {idx + 1}. Video
+                    </span>
+                    <span className="text-xs text-ink-muted truncate max-w-[180px]">
+                      {currentUrl ? currentUrl.split("/").pop() : `Varsayılan (reel-${idx + 1}.mp4)`}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-brand px-3 py-2 text-xs font-medium text-white cursor-pointer hover:opacity-90 transition-opacity">
+                      <Upload className="h-3.5 w-3.5" />
+                      {uploadingReelIdx === idx
+                        ? "Video Yükleniyor..."
+                        : "Cihazdan Video Seç & Yükle"}
+                      <input
+                        type="file"
+                        accept="video/mp4,video/webm,video/quicktime,video/*"
+                        className="hidden"
+                        disabled={uploadingReelIdx === idx}
+                        onChange={(e) => {
+                          handleUploadReel(e.target.files?.[0], idx);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {currentUrl && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={savingReels || uploadingReelIdx === idx}
+                        onClick={async () => {
+                          const next = [...reelUrls];
+                          next[idx] = "";
+                          setReelUrls(next);
+                          setSavingReels(true);
+                          const res = await updateReelUrlsAction(next);
+                          setSavingReels(false);
+                          if (res.success) {
+                            toast({
+                              title: "Sıfırlandı",
+                              description: `${idx + 1}. video varsayılana döndürüldü.`,
+                              type: "success",
+                            });
+                            router.refresh();
+                          } else {
+                            toast({
+                              title: "Hata",
+                              description: res.message,
+                              type: "error",
+                            });
+                          }
+                        }}
+                      >
+                        Varsayılana Dön
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      <form onSubmit={handleSubmit} className="space-y-6">
       <Card>
         <CardContent className="p-6 space-y-4">
           <h2 className="font-display text-2xl font-semibold text-ink">
@@ -158,62 +263,6 @@ export function SiteContentManager({
               value={heroSubtitle}
               onChange={(e) => setHeroSubtitle(e.target.value)}
             />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 pt-2">
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-ink">
-                Logo Görseli
-              </label>
-              {getStoragePublicUrl(logoPath) && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={getStoragePublicUrl(logoPath)!}
-                  alt="Logo"
-                  className="h-14 w-14 rounded-md object-cover border border-border-subtle"
-                />
-              )}
-              <label className="inline-flex items-center gap-2 rounded-md border border-border-strong bg-surface px-3 py-2 text-xs font-medium text-ink cursor-pointer hover:bg-muted">
-                <Upload className="h-3.5 w-3.5" />
-                {uploadingField === "logo" ? "Yükleniyor..." : "Logo Yükle"}
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="hidden"
-                  onChange={(e) =>
-                    handleUploadAsset(e.target.files?.[0], "logo")
-                  }
-                />
-              </label>
-            </div>
-
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-ink">
-                Hero Görseli
-              </label>
-              {getStoragePublicUrl(heroImagePath) && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={getStoragePublicUrl(heroImagePath)!}
-                  alt="Hero"
-                  className="h-20 w-32 rounded-md object-cover border border-border-subtle"
-                />
-              )}
-              <label className="inline-flex items-center gap-2 rounded-md border border-border-strong bg-surface px-3 py-2 text-xs font-medium text-ink cursor-pointer hover:bg-muted">
-                <Upload className="h-3.5 w-3.5" />
-                {uploadingField === "hero"
-                  ? "Yükleniyor..."
-                  : "Hero Görseli Yükle"}
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="hidden"
-                  onChange={(e) =>
-                    handleUploadAsset(e.target.files?.[0], "hero")
-                  }
-                />
-              </label>
-            </div>
           </div>
         </CardContent>
       </Card>
@@ -272,6 +321,7 @@ export function SiteContentManager({
         <Save className="h-4 w-4" />
         {saving ? "Kaydediliyor..." : "Site İçeriklerini Kaydet"}
       </Button>
-    </form>
+      </form>
+    </div>
   );
 }
