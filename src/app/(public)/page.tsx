@@ -20,6 +20,8 @@ import {
 } from "@/lib/data/public";
 import { DAY_LABELS_TR, DAY_ORDER } from "@/lib/utils/format";
 
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
   const [{ settings }, gallery] = await Promise.all([
     getBusinessSettings(),

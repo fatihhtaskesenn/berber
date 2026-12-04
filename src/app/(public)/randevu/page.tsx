@@ -12,6 +12,8 @@ import {
 } from "@/lib/utils/format";
 import { BookingFlow } from "@/components/appointment/booking-flow";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Online Randevu",
   description: "Hizmet, tarih ve uygun saati seçerek hemen online randevu alın.",

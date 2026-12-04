@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { formatDuration, formatPrice } from "@/lib/utils/format";
 import { getStoragePublicUrl } from "@/lib/supabase/config";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Hizmetler & Fiyatlar",
   description: "Saç kesimi, sakal tasarımı ve bakım hizmetlerimiz.",
