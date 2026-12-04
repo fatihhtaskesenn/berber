@@ -1,11 +1,23 @@
+const DEFAULT_SUPABASE_URL = "https://fyobressoytvpfjldkru.supabase.co";
+const DEFAULT_SUPABASE_PUBLISHABLE_KEY =
+  "sb_publishable_mwLA6GiMleA4axPwuoHrbw_8D-_WU8V";
+
+export function getSupabaseConfig(): { url: string; anonKey: string } {
+  const url =
+    process.env.NEXT_PUBLIC_SUPABASE_URL || DEFAULT_SUPABASE_URL;
+  const anonKey =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    DEFAULT_SUPABASE_PUBLISHABLE_KEY;
+  return { url, anonKey };
+}
+
 export function isSupabaseConfigured(): boolean {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const { url, anonKey } = getSupabaseConfig();
   return Boolean(
     url &&
-      key &&
+      anonKey &&
       url.startsWith("http") &&
-      key.length > 10
+      anonKey.length > 10
   );
 }
 
@@ -14,7 +26,7 @@ export function getStoragePublicUrl(path: string | null | undefined): string | n
   if (path.startsWith("http://") || path.startsWith("https://") || path.startsWith("/")) {
     return path;
   }
-  const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const { url: baseUrl } = getSupabaseConfig();
   if (!baseUrl) return null;
   return `${baseUrl}/storage/v1/object/public/berber-media/${path}`;
 }

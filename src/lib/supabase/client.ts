@@ -1,5 +1,5 @@
 import { createBrowserClient } from "@supabase/ssr";
-import { isSupabaseConfigured } from "./config";
+import { getSupabaseConfig, isSupabaseConfigured } from "./config";
 
 export function createClient() {
   if (!isSupabaseConfigured()) {
@@ -7,8 +7,6 @@ export function createClient() {
       "Supabase ortam değişkenleri (.env.local) henüz yapılandırılmamış."
     );
   }
-  return createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  const { url, anonKey } = getSupabaseConfig();
+  return createBrowserClient(url, anonKey);
 }
