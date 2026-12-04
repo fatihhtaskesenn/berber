@@ -160,7 +160,7 @@ export function PublicFooter({ settings }: FooterProps) {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-border-subtle pt-6 text-xs text-ink-muted">
+        <div className="mt-10 flex flex-col items-center justify-between gap-6 border-t border-border-subtle pt-8 text-xs text-ink-muted sm:flex-row">
           <p>
             © {new Date().getFullYear()} {settings.business_name}. Tüm hakları
             saklıdır.
@@ -170,21 +170,21 @@ export function PublicFooter({ settings }: FooterProps) {
             href="https://stonecouper.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="group inline-flex items-center gap-2 rounded-full border border-border-subtle bg-canvas/70 px-3.5 py-1.5 text-ink-secondary transition-colors hover:border-border-strong hover:text-ink"
+            className="group flex flex-col items-center sm:items-end gap-2 text-ink-secondary transition-colors hover:text-ink"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/stonecouper.png"
               alt="Stone Couper"
-              className="h-5 w-auto object-contain"
+              className="h-32 sm:h-36 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03]"
             />
-            <span className="text-[11px] tracking-wide">
-              tarafından geliştirilmiştir
-            </span>
-            <span className="text-border-strong">•</span>
-            <span className="text-[11px] font-medium tracking-wide text-ink group-hover:underline">
-              stonecouper.com
-            </span>
+            <div className="flex items-center gap-1.5 text-[11px] tracking-wide">
+              <span>tarafından geliştirilmiştir</span>
+              <span className="text-border-strong">•</span>
+              <span className="font-medium text-ink group-hover:underline">
+                stonecouper.com
+              </span>
+            </div>
           </a>
         </div>
       </div>
