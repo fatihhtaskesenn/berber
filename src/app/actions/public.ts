@@ -18,6 +18,7 @@ import {
   createDevAppointment,
   getDevBookedSlots,
 } from "@/lib/data/dev-store";
+import { sendAdminPushNotification } from "@/lib/push/server";
 import type { BookedSlot, Service } from "@/types/database";
 
 export interface ActionResult<T = null> {
@@ -210,6 +211,17 @@ export async function createAppointmentAction(
     revalidatePath("/admin");
     revalidatePath("/admin/randevular");
 
+    try {
+      await sendAdminPushNotification({
+        title: "Yeni Randevu Geldi!",
+        body: `${parsed.data.customer_name} • ${devCreated.appointment_date} ${devCreated.start_time.slice(0, 5)}`,
+        url: "/admin/randevular",
+        tag: `appointment-${devCreated.id}`,
+      });
+    } catch {
+      // Non-fatal push error
+    }
+
     return {
       success: true,
       message: "Randevunuz oluşturulmuştur.",
@@ -246,6 +258,17 @@ export async function createAppointmentAction(
   revalidatePath("/randevu");
   revalidatePath("/admin");
   revalidatePath("/admin/randevular");
+
+  try {
+    await sendAdminPushNotification({
+      title: "Yeni Randevu Geldi!",
+      body: `${parsed.data.customer_name} • ${data.appointment_date} ${String(data.start_time).slice(0, 5)}`,
+      url: "/admin/randevular",
+      tag: `appointment-${data.id}`,
+    });
+  } catch {
+    // Non-fatal push error
+  }
 
   return {
     success: true,

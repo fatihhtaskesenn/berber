@@ -41,6 +41,52 @@ const POLL_INTERVAL_MS = 10_000;
 const DISMISS_KEY = "berber_notif_banner_dismissed";
 const REMINDED_IDS_KEY = "berber_reminded_60m_ids";
 const DISMISSED_REMINDERS_KEY = "berber_dismissed_60m_ids";
+const VAPID_PUBLIC_KEY =
+  process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ||
+  "BBNFXPwEnVPrta19PiWxxRr-VsTB410NyXk_pbJ21Zf1tpGc8qGaJVrfYZoWX_BDDTote7qsjsfyRwlR4bGYGU4";
+
+function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  const buffer = new ArrayBuffer(rawData.length);
+  const outputArray = new Uint8Array(buffer);
+  for (let i = 0; i < rawData.length; i++) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+async function subscribeDeviceToPush() {
+  if (
+    typeof window === "undefined" ||
+    !("serviceWorker" in navigator) ||
+    !("PushManager" in window)
+  ) {
+    return;
+  }
+  if (Notification.permission !== "granted") return;
+
+  try {
+    await navigator.serviceWorker.register("/sw.js");
+    const reg = await navigator.serviceWorker.ready;
+    let subscription = await reg.pushManager.getSubscription();
+    if (!subscription) {
+      subscription = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+      });
+    }
+
+    await fetch("/api/admin/push-subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(subscription.toJSON()),
+    });
+  } catch {
+    // Ignore push registration errors on unsupported devices
+  }
+}
 
 function readIdSet(key: string): Set<string> {
   if (typeof window === "undefined") return new Set();
@@ -268,6 +314,14 @@ export function AdminAppointmentNotifier() {
   }, [router, toast]);
 
   useEffect(() => {
+    if (
+      typeof window !== "undefined" &&
+      "Notification" in window &&
+      Notification.permission === "granted"
+    ) {
+      void subscribeDeviceToPush();
+    }
+
     const initialTimer = window.setTimeout(() => {
       void checkForNewAppointments();
     }, 0);
@@ -296,9 +350,10 @@ export function AdminAppointmentNotifier() {
       const result = await Notification.requestPermission();
       setDismissed(true);
       if (result === "granted") {
+        await subscribeDeviceToPush();
         toast({
           title: "Bildirimler Açıldı",
-          description: "Yeni randevu ve 1 saat kala hatırlatmalarında bildirim alacaksınız.",
+          description: "Uygulama kapalıyken bile kilit ekranınıza bildirim gelecektir.",
           type: "success",
         });
       }
