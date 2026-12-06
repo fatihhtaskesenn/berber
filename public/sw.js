@@ -29,6 +29,8 @@ self.addEventListener("push", (event) => {
       icon: "/arda512x512.png",
       badge: "/arda512x512.png",
       vibrate: [200, 100, 200],
+      renotify: true,
+      silent: false,
       requireInteraction: true,
       tag: payload.tag,
       data: { url: payload.url || "/admin/randevular" },

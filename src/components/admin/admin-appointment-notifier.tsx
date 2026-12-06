@@ -57,19 +57,33 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   return outputArray;
 }
 
-async function subscribeDeviceToPush(): Promise<boolean> {
-  if (
-    typeof window === "undefined" ||
-    !("serviceWorker" in navigator) ||
-    !("PushManager" in window)
-  ) {
-    return false;
+async function subscribeDeviceToPush(): Promise<{
+  ok: boolean;
+  reason?: string;
+}> {
+  if (typeof window === "undefined") {
+    return { ok: false, reason: "Tarayıcı ortamı yok." };
   }
-  if (Notification.permission !== "granted") return false;
+  if (!("serviceWorker" in navigator)) {
+    return { ok: false, reason: "Bu tarayıcı Service Worker desteklemiyor." };
+  }
+  if (!("PushManager" in window)) {
+    return {
+      ok: false,
+      reason:
+        "Bu görünüm Push bildirimini desteklemiyor (iPhone'da Ana Ekrana Ekle üzerinden açın).",
+    };
+  }
+  if (Notification.permission !== "granted") {
+    return { ok: false, reason: "Bildirim izni verilmedi." };
+  }
 
   try {
-    await navigator.serviceWorker.register("/sw.js");
-    const reg = await navigator.serviceWorker.ready;
+    const reg = await navigator.serviceWorker.register("/sw.js", {
+      scope: "/",
+    });
+    await navigator.serviceWorker.ready;
+
     let subscription = await reg.pushManager.getSubscription();
     if (!subscription) {
       subscription = await reg.pushManager.subscribe({
@@ -83,9 +97,16 @@ async function subscribeDeviceToPush(): Promise<boolean> {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(subscription.toJSON()),
     });
-    return res.ok;
-  } catch {
-    return false;
+    if (!res.ok) {
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      return { ok: false, reason: json.error ?? `Sunucu hatası (${res.status})` };
+    }
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      reason: err instanceof Error ? err.message : "Push kaydı başarısız.",
+    };
   }
 }
 
@@ -213,8 +234,19 @@ export function AdminAppointmentNotifier() {
 
   const [dismissed, setDismissed] = useState(false);
   const [pushReady, setPushReady] = useState(false);
+  const [pushError, setPushError] = useState<string | null>(null);
   const [testingPush, setTestingPush] = useState(false);
+  const [subscribingPush, setSubscribingPush] = useState(false);
   const [activeReminders, setActiveReminders] = useState<UpcomingReminderItem[]>([]);
+
+  const permissionState = useSyncExternalStore(
+    emptySubscribe,
+    () =>
+      typeof window !== "undefined" && "Notification" in window
+        ? Notification.permission
+        : ("unsupported" as const),
+    () => "default" as const
+  );
 
   const canPromptPermission = useSyncExternalStore(
     emptySubscribe,
@@ -322,8 +354,13 @@ export function AdminAppointmentNotifier() {
       "Notification" in window &&
       Notification.permission === "granted"
     ) {
-      void subscribeDeviceToPush().then((ok) => {
-        if (ok) setPushReady(true);
+      void subscribeDeviceToPush().then((res) => {
+        if (res.ok) {
+          setPushReady(true);
+          setPushError(null);
+        } else if (res.reason) {
+          setPushError(res.reason);
+        }
       });
     }
 
@@ -351,20 +388,36 @@ export function AdminAppointmentNotifier() {
 
   const handleRequestPermission = async () => {
     if (typeof window === "undefined" || !("Notification" in window)) return;
+    setSubscribingPush(true);
     try {
-      const result = await Notification.requestPermission();
+      const result =
+        Notification.permission === "granted"
+          ? "granted"
+          : await Notification.requestPermission();
       setDismissed(true);
       if (result === "granted") {
-        const ok = await subscribeDeviceToPush();
-        setPushReady(ok);
-        toast({
-          title: "Bildirimler Açıldı",
-          description: "Uygulama kapalıyken bile kilit ekranınıza bildirim gelecektir.",
-          type: "success",
-        });
+        const res = await subscribeDeviceToPush();
+        setPushReady(res.ok);
+        setPushError(res.ok ? null : (res.reason ?? "Kayıt başarısız."));
+        if (res.ok) {
+          toast({
+            title: "Bildirimler Açıldı",
+            description:
+              "Uygulama kapalıyken bile kilit ekranınıza ve bildirim çubuğunuza bildirim gelecektir.",
+            type: "success",
+          });
+        } else {
+          toast({
+            title: "Bildirim Kaydı Tamamlanamadı",
+            description: res.reason ?? "Lütfen tekrar deneyin.",
+            type: "error",
+          });
+        }
       }
     } catch {
       setDismissed(true);
+    } finally {
+      setSubscribingPush(false);
     }
   };
 
@@ -404,7 +457,13 @@ export function AdminAppointmentNotifier() {
     }
   };
 
-  if (!showPermissionPrompt && !pushReady && activeReminders.length === 0) {
+  if (
+    !showPermissionPrompt &&
+    !pushReady &&
+    !pushError &&
+    permissionState === "unsupported" &&
+    activeReminders.length === 0
+  ) {
     return null;
   }
 
@@ -414,7 +473,7 @@ export function AdminAppointmentNotifier() {
         <div className="flex items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface px-3.5 py-2 text-xs">
           <div className="flex items-center gap-2 text-ink-secondary">
             <span className="h-2 w-2 rounded-full bg-[#25D366]" />
-            <span>Kilit ekranı bildirimleri bu cihazda aktif</span>
+            <span>Telefon bildirimleri aktif (kilit ekranı & bildirim çubuğu)</span>
           </div>
           <Button
             type="button"
@@ -422,10 +481,36 @@ export function AdminAppointmentNotifier() {
             size="sm"
             onClick={handleTestPush}
             disabled={testingPush}
-            className="h-7 px-2.5 text-xs"
+            className="h-7 px-2.5 text-xs shrink-0"
           >
             {testingPush ? "Gönderiliyor..." : "Test Bildirimi Gönder"}
           </Button>
+        </div>
+      )}
+
+      {!pushReady && permissionState === "granted" && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs">
+          <span className="text-ink">
+            {pushError
+              ? `Bildirim kaydı tamamlanamadı: ${pushError}`
+              : "Bu cihaz bildirim sunucusuna henüz bağlanmadı."}
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleRequestPermission}
+            disabled={subscribingPush}
+            className="h-7 px-2.5 text-xs shrink-0"
+          >
+            {subscribingPush ? "Bağlanıyor..." : "Cihazı Bağla"}
+          </Button>
+        </div>
+      )}
+
+      {permissionState === "denied" && (
+        <div className="rounded-xl border border-[#efc2c2] bg-[#fbeaea] px-3.5 py-2 text-xs text-[#a62b2b]">
+          Bu cihazda bildirim izni engellenmiş. Telefon Ayarları veya tarayıcı site
+          izinlerinden bildirimleri açıp sayfayı yenileyin.
         </div>
       )}
 
