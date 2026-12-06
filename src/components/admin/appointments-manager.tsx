@@ -245,6 +245,17 @@ export function AppointmentsManager({
 
     toast({ title: "Güncellendi", description: res.message, type: "success" });
     router.refresh();
+
+    if (status === "confirmed") {
+      const target = appointments.find((a) => a.id === id);
+      if (target) {
+        const waUrl = buildWhatsAppUrl(target);
+        const popup = window.open(waUrl, "_blank", "noopener,noreferrer");
+        if (!popup) {
+          window.location.assign(waUrl);
+        }
+      }
+    }
   };
 
   const handleManualCreate = async (e: React.FormEvent) => {
