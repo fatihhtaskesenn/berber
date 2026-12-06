@@ -239,6 +239,13 @@ export function AdminAppointmentNotifier() {
   const [pushError, setPushError] = useState<string | null>(null);
   const [testingPush, setTestingPush] = useState(false);
   const [subscribingPush, setSubscribingPush] = useState(false);
+  const [serverDiag, setServerDiag] = useState<{
+    hasServiceRoleKey: boolean;
+    hasVapidPrivateKey: boolean;
+    hasVapidPublicKey: boolean;
+    registeredDevices: number;
+    dbError: string | null;
+  } | null>(null);
   const [activeReminders, setActiveReminders] = useState<UpcomingReminderItem[]>([]);
 
   const permissionState = useSyncExternalStore(
@@ -341,6 +348,13 @@ export function AdminAppointmentNotifier() {
   }, [router, toast]);
 
   useEffect(() => {
+    void fetch("/api/admin/push-status", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setServerDiag(d);
+      })
+      .catch(() => {});
+
     if (
       typeof window !== "undefined" &&
       "Notification" in window &&
@@ -449,8 +463,25 @@ export function AdminAppointmentNotifier() {
     }
   };
 
+  const missingServerKeys =
+    serverDiag &&
+    (!serverDiag.hasServiceRoleKey ||
+      !serverDiag.hasVapidPrivateKey ||
+      !serverDiag.hasVapidPublicKey ||
+      Boolean(serverDiag.dbError));
+
   return (
     <div className="mb-4 space-y-2.5">
+      {missingServerKeys && serverDiag && (
+        <div className="rounded-xl border border-[#efc2c2] bg-[#fbeaea] px-3.5 py-2.5 text-xs text-[#a62b2b]">
+          Vercel sunucu anahtarları eksik veya redeploy yapılmamış:{" "}
+          {!serverDiag.hasServiceRoleKey && "SUPABASE_SERVICE_ROLE_KEY "}
+          {!serverDiag.hasVapidPrivateKey && "VAPID_PRIVATE_KEY "}
+          {!serverDiag.hasVapidPublicKey && "NEXT_PUBLIC_VAPID_PUBLIC_KEY "}
+          {serverDiag.dbError && `DB Hatası: ${serverDiag.dbError}`}
+        </div>
+      )}
+
       {pushReady && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface px-3.5 py-2 text-xs">
           <div className="flex items-center gap-2 text-ink-secondary">
