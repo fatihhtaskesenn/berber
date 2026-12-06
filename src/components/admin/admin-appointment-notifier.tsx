@@ -237,7 +237,6 @@ export function AdminAppointmentNotifier() {
   const [dismissed, setDismissed] = useState(false);
   const [pushReady, setPushReady] = useState(false);
   const [pushError, setPushError] = useState<string | null>(null);
-  const [testingPush, setTestingPush] = useState(false);
   const [subscribingPush, setSubscribingPush] = useState(false);
   const [serverDiag, setServerDiag] = useState<{
     hasServiceRoleKey: boolean;
@@ -441,34 +440,21 @@ export function AdminAppointmentNotifier() {
     setActiveReminders((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const handleTestPush = async () => {
-    setTestingPush(true);
-    try {
-      const res = await fetch("/api/admin/push-test", { method: "POST" });
-      if (res.ok) {
-        toast({
-          title: "Test Bildirimi Gönderildi",
-          description: "Kilit ekranınızı / bildirim çubuğunu kontrol edin.",
-          type: "success",
-        });
-      } else {
-        toast({
-          title: "Hata",
-          description: "Test bildirimi gönderilemedi.",
-          type: "error",
-        });
-      }
-    } finally {
-      setTestingPush(false);
-    }
-  };
-
   const missingServerKeys =
     serverDiag &&
     (!serverDiag.hasServiceRoleKey ||
       !serverDiag.hasVapidPrivateKey ||
       !serverDiag.hasVapidPublicKey ||
       Boolean(serverDiag.dbError));
+
+  const hasVisibleContent =
+    Boolean(missingServerKeys) ||
+    (!pushReady && permissionState !== "unsupported") ||
+    (!pushReady && permissionState === "unsupported") ||
+    showPermissionPrompt ||
+    activeReminders.length > 0;
+
+  if (!hasVisibleContent) return null;
 
   return (
     <div className="mb-4 space-y-2.5">
@@ -479,25 +465,6 @@ export function AdminAppointmentNotifier() {
           {!serverDiag.hasVapidPrivateKey && "VAPID_PRIVATE_KEY "}
           {!serverDiag.hasVapidPublicKey && "NEXT_PUBLIC_VAPID_PUBLIC_KEY "}
           {serverDiag.dbError && `DB Hatası: ${serverDiag.dbError}`}
-        </div>
-      )}
-
-      {pushReady && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface px-3.5 py-2 text-xs">
-          <div className="flex items-center gap-2 text-ink-secondary">
-            <span className="h-2 w-2 rounded-full bg-[#25D366]" />
-            <span>Telefon bildirimleri aktif (kilit ekranı & bildirim çubuğu)</span>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleTestPush}
-            disabled={testingPush}
-            className="h-7 px-2.5 text-xs shrink-0"
-          >
-            {testingPush ? "Gönderiliyor..." : "Test Bildirimi Gönder"}
-          </Button>
         </div>
       )}
 
