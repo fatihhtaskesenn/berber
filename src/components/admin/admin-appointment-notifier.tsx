@@ -35,6 +35,14 @@ interface LatestAppointmentPayload {
     created_at: string;
   } | null;
   upcomingReminders?: UpcomingReminderItem[];
+  totalMessages?: number;
+  latestMessage?: {
+    id: string;
+    name: string;
+    contact: string;
+    message: string;
+    created_at: string;
+  } | null;
 }
 
 const POLL_INTERVAL_MS = 10_000;
@@ -233,6 +241,8 @@ export function AdminAppointmentNotifier() {
   const initializedRef = useRef(false);
   const lastLatestIdRef = useRef<string | null>(null);
   const lastTotalRef = useRef<number>(0);
+  const lastMessageIdRef = useRef<string | null>(null);
+  const lastTotalMessagesRef = useRef<number>(0);
 
   const [dismissed, setDismissed] = useState(false);
   const [pushReady, setPushReady] = useState(false);
@@ -304,12 +314,43 @@ export function AdminAppointmentNotifier() {
         writeIdSet(REMINDED_IDS_KEY, alertedSet);
       }
 
-      // 2. Check brand-new appointment arrivals
+      // 2. Check brand-new appointment & contact message arrivals
       if (!initializedRef.current) {
         initializedRef.current = true;
         lastLatestIdRef.current = data.latest?.id ?? null;
         lastTotalRef.current = data.total;
+        lastMessageIdRef.current = data.latestMessage?.id ?? null;
+        lastTotalMessagesRef.current = data.totalMessages ?? 0;
         return;
+      }
+
+      const latestMsg = data.latestMessage ?? null;
+      const totalMsgs = data.totalMessages ?? 0;
+      const hasNewMessage =
+        latestMsg &&
+        latestMsg.id !== lastMessageIdRef.current &&
+        totalMsgs >= lastTotalMessagesRef.current;
+
+      lastMessageIdRef.current = latestMsg?.id ?? lastMessageIdRef.current;
+      lastTotalMessagesRef.current = totalMsgs;
+
+      if (hasNewMessage && latestMsg) {
+        const msgSummary = `${latestMsg.name} (${latestMsg.contact}): ${latestMsg.message.slice(0, 80)}`;
+        toast({
+          title: "Yeni İletişim Mesajı!",
+          description: msgSummary,
+          type: "info",
+        });
+        if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+          navigator.vibrate([200, 100, 200]);
+        }
+        playNotificationChime();
+        void sendSystemNotification(
+          "Yeni İletişim Mesajı",
+          msgSummary,
+          `contact-message-${latestMsg.id}`
+        );
+        router.refresh();
       }
 
       const latest = data.latest;

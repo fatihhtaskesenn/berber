@@ -88,6 +88,8 @@ export async function GET() {
     { count: total },
     { count: pendingCount },
     { data: todayConfirmedRows },
+    { data: latestMsgRows },
+    { count: totalMessages },
   ] = await Promise.all([
     supabase
       .from("appointments")
@@ -108,6 +110,12 @@ export async function GET() {
       )
       .eq("status", "confirmed")
       .eq("appointment_date", todayStr),
+    supabase
+      .from("contact_messages")
+      .select("id, name, contact, message, created_at")
+      .order("created_at", { ascending: false })
+      .limit(1),
+    supabase.from("contact_messages").select("*", { count: "exact", head: true }),
   ]);
 
   const row = latestRows?.[0] as
@@ -153,6 +161,16 @@ export async function GET() {
     .filter((item) => item.minutes_until > 0 && item.minutes_until <= 60)
     .sort((a, b) => a.minutes_until - b.minutes_until);
 
+  const latestMsg = latestMsgRows?.[0] as
+    | {
+        id: string;
+        name: string;
+        contact: string;
+        message: string;
+        created_at: string;
+      }
+    | undefined;
+
   return NextResponse.json(
     {
       total: total ?? 0,
@@ -168,6 +186,8 @@ export async function GET() {
           }
         : null,
       upcomingReminders,
+      totalMessages: totalMessages ?? 0,
+      latestMessage: latestMsg ?? null,
     },
     { headers: { "Cache-Control": "no-store" } }
   );

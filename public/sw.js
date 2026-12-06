@@ -48,6 +48,9 @@ self.addEventListener("notificationclick", (event) => {
       .then((clientList) => {
         for (const client of clientList) {
           if ("focus" in client && client.url.includes("/admin")) {
+            if ("navigate" in client && typeof client.navigate === "function") {
+              return client.navigate(targetUrl).then((c) => (c ? c.focus() : client.focus()));
+            }
             return client.focus();
           }
         }

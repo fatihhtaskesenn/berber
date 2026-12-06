@@ -66,6 +66,22 @@ export async function submitContactMessage(
   }
 
   revalidatePath("/admin/mesajlar");
+
+  try {
+    const preview =
+      parsed.data.message.length > 80
+        ? `${parsed.data.message.slice(0, 80)}...`
+        : parsed.data.message;
+    await sendAdminPushNotification({
+      title: "Yeni İletişim Mesajı",
+      body: `${parsed.data.name} (${parsed.data.contact}): ${preview}`,
+      url: "/admin/mesajlar",
+      tag: `contact-message-${Date.now()}`,
+    });
+  } catch {
+    // Non-fatal push error
+  }
+
   return {
     success: true,
     message: "Mesajınız başarıyla iletildi. En kısa sürede dönüş yapacağız.",
