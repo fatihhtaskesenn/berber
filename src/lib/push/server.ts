@@ -1,7 +1,7 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
-import webpush from "web-push";
+import { sendNotification, setVapidDetails } from "web-push";
 import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
 import { getSupabaseConfig, isSupabaseConfigured } from "@/lib/supabase/config";
 
@@ -61,7 +61,7 @@ export async function sendAdminPushNotification(payload: {
     return;
   }
 
-  webpush.setVapidDetails("mailto:admin@ardaresmi.com", publicKey, privateKey);
+  setVapidDetails("mailto:admin@ardaresmi.com", publicKey, privateKey);
 
   let subscriptions: StoredPushSubscription[] = [];
   let adminClient: ReturnType<typeof createSupabaseAdmin> | null = null;
@@ -93,7 +93,7 @@ export async function sendAdminPushNotification(payload: {
   await Promise.allSettled(
     subscriptions.map(async (sub) => {
       try {
-        await webpush.sendNotification(
+        await sendNotification(
           {
             endpoint: sub.endpoint,
             keys: { p256dh: sub.p256dh, auth: sub.auth },
