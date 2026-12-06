@@ -190,16 +190,17 @@ async function sendSystemNotification(
   if (!clickUrl) {
     try {
       if ("serviceWorker" in navigator) {
-        const reg = await navigator.serviceWorker.getRegistration();
-        if (reg) {
-          await reg.showNotification(title, {
-            body,
-            icon: "/arda512x512.png",
-            badge: "/arda512x512.png",
-            tag,
-          });
-          return;
-        }
+        await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+        const reg = await navigator.serviceWorker.ready;
+        await reg.showNotification(title, {
+          body,
+          icon: "/arda512x512.png",
+          badge: "/arda512x512.png",
+          requireInteraction: true,
+          tag,
+          data: { url: "/admin/randevular" },
+        });
+        return;
       }
     } catch {
       // Fall back to standard Notification API
@@ -328,9 +329,9 @@ export function AdminAppointmentNotifier() {
         }
         playNotificationChime();
         void sendSystemNotification(
-          "Yeni Randevu Geldi!",
-          summary,
-          "new-appointment"
+          "Randevu Talebi",
+          `${latest.customer_name} • ${latest.service_name} (${latest.appointment_date} ${latest.start_time})`,
+          `appointment-${latest.id}`
         );
         router.refresh();
       }
@@ -508,8 +509,8 @@ export function AdminAppointmentNotifier() {
           <div className="flex items-center gap-2.5 text-ink">
             <Bell className="h-4 w-4 shrink-0 text-accent" />
             <span>
-              Yeni randevu ve 1 saat kala hatırlatmalarda bildirim almak için
-              izin verin.
+              Müşteri randevu aldığı anda telefonunuzun kilit ekranına ve
+              bildirim çubuğuna &quot;Randevu Talebi&quot; düşmesi için izin verin.
             </span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">

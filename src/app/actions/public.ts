@@ -214,8 +214,8 @@ export async function createAppointmentAction(
 
     try {
       await sendAdminPushNotification({
-        title: "Yeni Randevu Alındı!",
-        body: `${formatDateTr(devCreated.appointment_date)} saat ${devCreated.start_time.slice(0, 5)} tarihine ${parsed.data.customer_name} adına randevu alınmıştır.`,
+        title: "Randevu Talebi",
+        body: `${formatDateTr(devCreated.appointment_date)} saat ${devCreated.start_time.slice(0, 5)} tarihine ${parsed.data.customer_name} adına randevu talebi alınmıştır.`,
         url: "/admin/randevular",
         tag: `appointment-${devCreated.id}`,
       });
@@ -262,8 +262,8 @@ export async function createAppointmentAction(
 
   try {
     await sendAdminPushNotification({
-      title: "Yeni Randevu Alındı!",
-      body: `${formatDateTr(data.appointment_date)} saat ${String(data.start_time).slice(0, 5)} tarihine ${parsed.data.customer_name} adına randevu alınmıştır.`,
+      title: "Randevu Talebi",
+      body: `${formatDateTr(data.appointment_date)} saat ${String(data.start_time).slice(0, 5)} tarihine ${parsed.data.customer_name} adına randevu talebi alınmıştır.`,
       url: "/admin/randevular",
       tag: `appointment-${data.id}`,
     });
