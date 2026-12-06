@@ -57,15 +57,15 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   return outputArray;
 }
 
-async function subscribeDeviceToPush() {
+async function subscribeDeviceToPush(): Promise<boolean> {
   if (
     typeof window === "undefined" ||
     !("serviceWorker" in navigator) ||
     !("PushManager" in window)
   ) {
-    return;
+    return false;
   }
-  if (Notification.permission !== "granted") return;
+  if (Notification.permission !== "granted") return false;
 
   try {
     await navigator.serviceWorker.register("/sw.js");
@@ -78,13 +78,14 @@ async function subscribeDeviceToPush() {
       });
     }
 
-    await fetch("/api/admin/push-subscribe", {
+    const res = await fetch("/api/admin/push-subscribe", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(subscription.toJSON()),
     });
+    return res.ok;
   } catch {
-    // Ignore push registration errors on unsupported devices
+    return false;
   }
 }
 
@@ -211,6 +212,8 @@ export function AdminAppointmentNotifier() {
   const lastTotalRef = useRef<number>(0);
 
   const [dismissed, setDismissed] = useState(false);
+  const [pushReady, setPushReady] = useState(false);
+  const [testingPush, setTestingPush] = useState(false);
   const [activeReminders, setActiveReminders] = useState<UpcomingReminderItem[]>([]);
 
   const canPromptPermission = useSyncExternalStore(
@@ -319,7 +322,9 @@ export function AdminAppointmentNotifier() {
       "Notification" in window &&
       Notification.permission === "granted"
     ) {
-      void subscribeDeviceToPush();
+      void subscribeDeviceToPush().then((ok) => {
+        if (ok) setPushReady(true);
+      });
     }
 
     const initialTimer = window.setTimeout(() => {
@@ -350,7 +355,8 @@ export function AdminAppointmentNotifier() {
       const result = await Notification.requestPermission();
       setDismissed(true);
       if (result === "granted") {
-        await subscribeDeviceToPush();
+        const ok = await subscribeDeviceToPush();
+        setPushReady(ok);
         toast({
           title: "Bildirimler Açıldı",
           description: "Uygulama kapalıyken bile kilit ekranınıza bildirim gelecektir.",
@@ -376,10 +382,53 @@ export function AdminAppointmentNotifier() {
     setActiveReminders((prev) => prev.filter((item) => item.id !== id));
   };
 
-  if (!showPermissionPrompt && activeReminders.length === 0) return null;
+  const handleTestPush = async () => {
+    setTestingPush(true);
+    try {
+      const res = await fetch("/api/admin/push-test", { method: "POST" });
+      if (res.ok) {
+        toast({
+          title: "Test Bildirimi Gönderildi",
+          description: "Kilit ekranınızı / bildirim çubuğunu kontrol edin.",
+          type: "success",
+        });
+      } else {
+        toast({
+          title: "Hata",
+          description: "Test bildirimi gönderilemedi.",
+          type: "error",
+        });
+      }
+    } finally {
+      setTestingPush(false);
+    }
+  };
+
+  if (!showPermissionPrompt && !pushReady && activeReminders.length === 0) {
+    return null;
+  }
 
   return (
     <div className="mb-4 space-y-2.5">
+      {pushReady && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface px-3.5 py-2 text-xs">
+          <div className="flex items-center gap-2 text-ink-secondary">
+            <span className="h-2 w-2 rounded-full bg-[#25D366]" />
+            <span>Kilit ekranı bildirimleri bu cihazda aktif</span>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleTestPush}
+            disabled={testingPush}
+            className="h-7 px-2.5 text-xs"
+          >
+            {testingPush ? "Gönderiliyor..." : "Test Bildirimi Gönder"}
+          </Button>
+        </div>
+      )}
+
       {showPermissionPrompt && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-accent/30 bg-accent-soft/50 px-3.5 py-2.5 text-xs sm:text-sm">
           <div className="flex items-center gap-2.5 text-ink">
