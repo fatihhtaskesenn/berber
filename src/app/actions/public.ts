@@ -7,6 +7,7 @@ import {
   contactMessageSchema,
 } from "@/lib/validations/schemas";
 import {
+  formatDateTr,
   generateDaySlotTimeline,
   getDayKeyFromDateString,
   getTodayInTimezone,
@@ -213,8 +214,8 @@ export async function createAppointmentAction(
 
     try {
       await sendAdminPushNotification({
-        title: "Yeni Randevu Geldi!",
-        body: `${parsed.data.customer_name} • ${devCreated.appointment_date} ${devCreated.start_time.slice(0, 5)}`,
+        title: "Yeni Randevu Alındı!",
+        body: `${formatDateTr(devCreated.appointment_date)} saat ${devCreated.start_time.slice(0, 5)} tarihine ${parsed.data.customer_name} adına randevu alınmıştır.`,
         url: "/admin/randevular",
         tag: `appointment-${devCreated.id}`,
       });
@@ -261,8 +262,8 @@ export async function createAppointmentAction(
 
   try {
     await sendAdminPushNotification({
-      title: "Yeni Randevu Geldi!",
-      body: `${parsed.data.customer_name} • ${data.appointment_date} ${String(data.start_time).slice(0, 5)}`,
+      title: "Yeni Randevu Alındı!",
+      body: `${formatDateTr(data.appointment_date)} saat ${String(data.start_time).slice(0, 5)} tarihine ${parsed.data.customer_name} adına randevu alınmıştır.`,
       url: "/admin/randevular",
       tag: `appointment-${data.id}`,
     });
