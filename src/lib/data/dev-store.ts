@@ -163,6 +163,22 @@ export function updateDevAppointmentStatus(params: {
   return true;
 }
 
+export function deleteDevAppointment(id: string): boolean {
+  const items = ensureStore();
+  const next = items.filter((a) => a.id !== id);
+  if (next.length === items.length) return false;
+  writeStore(next);
+  return true;
+}
+
+export function deleteDevCancelledAppointments(): number {
+  const items = ensureStore();
+  const next = items.filter((a) => a.status !== "cancelled");
+  const removed = items.length - next.length;
+  if (removed > 0) writeStore(next);
+  return removed;
+}
+
 export function getDevReelUrls(): string[] {
   try {
     if (!fs.existsSync(REELS_FILE)) return [];

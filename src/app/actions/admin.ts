@@ -9,6 +9,8 @@ import { assertAdminOrThrow, DEV_ADMIN_COOKIE } from "@/lib/auth/admin";
 import {
   addDevGalleryImage,
   createDevAppointment,
+  deleteDevAppointment,
+  deleteDevCancelledAppointments,
   deleteDevGalleryImage,
   saveDevReelUrls,
   updateDevAppointmentStatus,
@@ -148,6 +150,56 @@ export async function updateAppointmentStatusAction(params: {
   revalidatePath("/admin/randevular");
   revalidatePath("/randevu");
   return { success: true, message: "Randevu durumu güncellendi." };
+}
+
+export async function deleteAppointmentAction(
+  id: string
+): Promise<AdminActionResult> {
+  await assertAdminOrThrow();
+  const supabase = await createClient();
+  if (!supabase) {
+    const ok = deleteDevAppointment(id);
+    if (!ok) return { success: false, message: "Kayıt bulunamadı." };
+    revalidatePath("/admin");
+    revalidatePath("/admin/randevular");
+    revalidatePath("/randevu");
+    return { success: true, message: "Randevu kaydı silindi." };
+  }
+
+  const { error } = await supabase.from("appointments").delete().eq("id", id);
+  if (error) {
+    return { success: false, message: "Randevu kaydı silinemedi." };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/randevular");
+  revalidatePath("/randevu");
+  return { success: true, message: "Randevu kaydı silindi." };
+}
+
+export async function deleteCancelledAppointmentsAction(): Promise<AdminActionResult> {
+  await assertAdminOrThrow();
+  const supabase = await createClient();
+  if (!supabase) {
+    deleteDevCancelledAppointments();
+    revalidatePath("/admin");
+    revalidatePath("/admin/randevular");
+    revalidatePath("/randevu");
+    return { success: true, message: "İptal edilen tüm kayıtlar silindi." };
+  }
+
+  const { error } = await supabase
+    .from("appointments")
+    .delete()
+    .eq("status", "cancelled");
+  if (error) {
+    return { success: false, message: "İptal edilen kayıtlar silinemedi." };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/randevular");
+  revalidatePath("/randevu");
+  return { success: true, message: "İptal edilen tüm kayıtlar silindi." };
 }
 
 export async function createAdminAppointmentAction(payload: {

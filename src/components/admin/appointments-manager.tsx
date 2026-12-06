@@ -14,6 +14,7 @@ import {
   Plus,
   ChevronDown,
   ChevronUp,
+  Trash2,
 } from "lucide-react";
 import type {
   Appointment,
@@ -23,6 +24,8 @@ import type {
 } from "@/types/database";
 import {
   createAdminAppointmentAction,
+  deleteAppointmentAction,
+  deleteCancelledAppointmentsAction,
   updateAppointmentStatusAction,
 } from "@/app/actions/admin";
 import {
@@ -87,6 +90,9 @@ export function AppointmentsManager({
   const [search, setSearch] = useState<string>("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [cancelTarget, setCancelTarget] = useState<Appointment | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Appointment | null>(null);
+  const [confirmClearCancelled, setConfirmClearCancelled] = useState(false);
+  const [clearingCancelled, setClearingCancelled] = useState(false);
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
 
   // Manual Appointment Modal
@@ -641,21 +647,34 @@ export function AppointmentsManager({
               />
             </div>
             {viewMode === "all" && (
-              <select
-                value={statusFilter}
-                onChange={(e) =>
-                  setStatusFilter(e.target.value as AppointmentStatus | "all")
-                }
-                aria-label="Duruma göre filtrele"
-                className="h-11 rounded-md border border-border-strong bg-surface px-3 text-sm text-ink"
-              >
-                <option value="all">Tüm Durumlar</option>
-                <option value="pending">Bekliyor</option>
-                <option value="confirmed">Onaylandı</option>
-                <option value="completed">Tamamlandı</option>
-                <option value="cancelled">İptal</option>
-                <option value="no_show">Gelmedi</option>
-              </select>
+              <>
+                <select
+                  value={statusFilter}
+                  onChange={(e) =>
+                    setStatusFilter(e.target.value as AppointmentStatus | "all")
+                  }
+                  aria-label="Duruma göre filtrele"
+                  className="h-11 rounded-md border border-border-strong bg-surface px-3 text-sm text-ink"
+                >
+                  <option value="all">Tüm Durumlar</option>
+                  <option value="pending">Bekliyor</option>
+                  <option value="confirmed">Onaylandı</option>
+                  <option value="completed">Tamamlandı</option>
+                  <option value="cancelled">İptal</option>
+                  <option value="no_show">Gelmedi</option>
+                </select>
+                {appointments.some((a) => a.status === "cancelled") && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setConfirmClearCancelled(true)}
+                    className="h-11 text-[#a62b2b] border-[#efc2c2] hover:bg-[#fbeaea]"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    İptal Edilenleri Temizle
+                  </Button>
+                )}
+              </>
             )}
           </div>
 
@@ -764,6 +783,16 @@ export function AppointmentsManager({
                               </Button>
                             </>
                           )}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={isBusy}
+                            onClick={() => setDeleteTarget(item)}
+                            className="text-[#a62b2b] border-[#efc2c2] hover:bg-[#fbeaea]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Sil
+                          </Button>
                         </div>
                       </div>
 
@@ -949,6 +978,54 @@ export function AppointmentsManager({
           const targetId = cancelTarget.id;
           setCancelTarget(null);
           await handleStatusChange(targetId, "cancelled");
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Kaydı Kalıcı Olarak Sil"
+        description={
+          deleteTarget
+            ? `${deleteTarget.customer_name} (${deleteTarget.appointment_date} ${formatTimeShort(deleteTarget.start_time)}) kaydını tüm kayıtlardan kalıcı olarak silmek istediğinize emin misiniz?`
+            : ""
+        }
+        confirmLabel="Kalıcı Olarak Sil"
+        loading={Boolean(busyId)}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          const targetId = deleteTarget.id;
+          setDeleteTarget(null);
+          setBusyId(targetId);
+          const res = await deleteAppointmentAction(targetId);
+          setBusyId(null);
+          if (!res.success) {
+            toast({ title: "Hata", description: res.message, type: "error" });
+            return;
+          }
+          toast({ title: "Silindi", description: res.message, type: "success" });
+          router.refresh();
+        }}
+      />
+
+      <ConfirmDialog
+        open={confirmClearCancelled}
+        title="İptal Edilenleri Temizle"
+        description="İptal durumundaki tüm randevu kayıtlarını kalıcı olarak silmek istediğinize emin misiniz?"
+        confirmLabel="Tüm İptalleri Sil"
+        loading={clearingCancelled}
+        onCancel={() => setConfirmClearCancelled(false)}
+        onConfirm={async () => {
+          setClearingCancelled(true);
+          const res = await deleteCancelledAppointmentsAction();
+          setClearingCancelled(false);
+          setConfirmClearCancelled(false);
+          if (!res.success) {
+            toast({ title: "Hata", description: res.message, type: "error" });
+            return;
+          }
+          toast({ title: "Temizlendi", description: res.message, type: "success" });
+          router.refresh();
         }}
       />
     </div>
