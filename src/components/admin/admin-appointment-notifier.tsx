@@ -41,9 +41,10 @@ const POLL_INTERVAL_MS = 10_000;
 const DISMISS_KEY = "berber_notif_banner_dismissed";
 const REMINDED_IDS_KEY = "berber_reminded_60m_ids";
 const DISMISSED_REMINDERS_KEY = "berber_dismissed_60m_ids";
-const VAPID_PUBLIC_KEY =
+const VAPID_PUBLIC_KEY = (
   process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ||
-  "BBNFXPwEnVPrta19PiWxxRr-VsTB410NyXk_pbJ21Zf1tpGc8qGaJVrfYZoWX_BDDTote7qsjsfyRwlR4bGYGU4";
+  "BBNFXPwEnVPrta19PiWxxRr-VsTB410NyXk_pbJ21Zf1tpGc8qGaJVrfYZoWX_BDDTote7qsjsfyRwlR4bGYGU4"
+).trim();
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -248,17 +249,7 @@ export function AdminAppointmentNotifier() {
     () => "default" as const
   );
 
-  const canPromptPermission = useSyncExternalStore(
-    emptySubscribe,
-    () =>
-      typeof window !== "undefined" &&
-      "Notification" in window &&
-      Notification.permission === "default" &&
-      window.localStorage.getItem(DISMISS_KEY) !== "1",
-    () => false
-  );
-
-  const showPermissionPrompt = !dismissed && canPromptPermission;
+  const showPermissionPrompt = !dismissed && permissionState === "default";
 
   const checkForNewAppointments = useCallback(async () => {
     try {
@@ -457,16 +448,6 @@ export function AdminAppointmentNotifier() {
     }
   };
 
-  if (
-    !showPermissionPrompt &&
-    !pushReady &&
-    !pushError &&
-    permissionState === "unsupported" &&
-    activeReminders.length === 0
-  ) {
-    return null;
-  }
-
   return (
     <div className="mb-4 space-y-2.5">
       {pushReady && (
@@ -485,6 +466,14 @@ export function AdminAppointmentNotifier() {
           >
             {testingPush ? "Gönderiliyor..." : "Test Bildirimi Gönder"}
           </Button>
+        </div>
+      )}
+
+      {!pushReady && permissionState === "unsupported" && (
+        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-ink">
+          Bu görünümde kilit ekranı bildirimi desteklenmiyor. iPhone
+          kullanıyorsanız Safari yerine <strong>Ana Ekrana Ekle</strong> ile
+          oluşturduğunuz uygulama ikonundan Admin Paneli&apos;ni açın.
         </div>
       )}
 
