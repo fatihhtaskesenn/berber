@@ -234,6 +234,10 @@ export function AppointmentsManager({
     status: AppointmentStatus,
     admin_note?: string
   ) => {
+    const target =
+      status === "confirmed" ? appointments.find((a) => a.id === id) : null;
+    const waUrl = target ? buildWhatsAppUrl(target) : null;
+
     setBusyId(id);
     const res = await updateAppointmentStatusAction({ id, status, admin_note });
     setBusyId(null);
@@ -246,11 +250,12 @@ export function AppointmentsManager({
     toast({ title: "Güncellendi", description: res.message, type: "success" });
     router.refresh();
 
-    if (status === "confirmed") {
-      const target = appointments.find((a) => a.id === id);
-      if (target) {
-        const waUrl = buildWhatsAppUrl(target);
-        const popup = window.open(waUrl, "_blank", "noopener,noreferrer");
+    if (waUrl) {
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isMobile) {
+        window.location.assign(waUrl);
+      } else {
+        const popup = window.open(waUrl, "_blank");
         if (!popup) {
           window.location.assign(waUrl);
         }
